@@ -1497,6 +1497,9 @@ body.touch-ui .cover-picker-help{display:block}
 .med-fields{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:4px}
 .hn-field b{color:var(--text-muted);font-weight:600;margin-right:4px}
 .med-notes{margin-top:8px;white-space:pre-wrap;line-height:1.6;font-size:13px;color:var(--text-muted)}
+/* 已停用分界：小标题 + 右侧延伸的细分隔线（容器已有 10px gap，这里只补上方留白） */
+.med-divider{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:11.5px;color:var(--text-muted);letter-spacing:.3px}
+.med-divider::after{content:'';flex:1;height:1px;background:var(--border)}
 .hn-content{font-size:14px;line-height:1.7;color:var(--text);margin:6px 0;word-break:break-word}
 .hn-tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .hn-tag{font-size:12px;color:var(--primary);background:var(--primary-bg);padding:2px 8px;border-radius:10px}
@@ -7398,8 +7401,16 @@ function renderMedications() {
     return (b.updatedAt||'').localeCompare(a.updatedAt||'');
   });
   let html = '';
+  // 已停用那一段前面插一条小标题 + 细分隔线（只在真有停用药、且前面有在用药时才插）
+  const stoppedCount = sorted.filter(m => m.status === '已停用').length;
+  const needDivider = stoppedCount > 0 && stoppedCount < sorted.length;
+  let dividerDone = false;
   sorted.forEach(m => {
     const isStopped = m.status === '已停用';
+    if (isStopped && needDivider && !dividerDone) {
+      html += '<div class="med-divider">已停用 · ' + stoppedCount + ' 种</div>';
+      dividerDone = true;
+    }
     const catBadge = m.category === '药品' ? 'badge-danger' : m.category === '保健品' ? 'badge-success' : m.category === '维生素' ? 'badge-warning' : 'badge-info';
     const imgs = (m.images || []);
     const mainImg = imgs[0];
@@ -13801,7 +13812,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024t';
+  window.__BUILD__ = 'build 20261024u';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
