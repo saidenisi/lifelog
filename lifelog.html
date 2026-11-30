@@ -2216,8 +2216,6 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .todo-backlog-title{font-size:15px;font-weight:700;letter-spacing:-.2px}
 .todo-backlog-title b{color:var(--danger);font-size:17px}
 .todo-backlog-sub{font-size:11.5px;color:var(--text-muted);margin-top:3px;line-height:1.6}
-.todo-backlog-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:9px 10px;margin-bottom:12px;background:var(--surface-hover);border-radius:9px}
-.todo-backlog-date{flex:0 0 138px;font-size:13px;padding:6px 9px}
 .todo-backlog-empty{text-align:center;color:var(--text-muted);font-size:13px;padding:34px 10px;line-height:1.7}
 .todo-backlog-group{font-size:11px;color:var(--text-muted);padding:6px 2px 2px}
 </style>
@@ -11383,50 +11381,12 @@ function renderTodosBacklog() {
     '<div class="todo-backlog-title">积压 <b>' + list.length + '</b> 条</div>' +
     '<div class="todo-backlog-sub">最早 ' + fmtShort(list[0].dateEnd || list[0].date) +
     ' · 点圆圈完成，点文字改内容/日期，× 删除</div></div>';
-  html += '<div class="todo-backlog-actions">' +
-    '<button class="btn btn-ghost btn-sm" onclick="postponeBacklogTo(\'' + today + '\')">顺延到今天</button>' +
-    '<button class="btn btn-ghost btn-sm" onclick="postponeBacklogTo(\'' + shiftDate(today, 1) + '\')">顺延到明天</button>' +
-    '<input type="date" class="form-input todo-backlog-date" id="backlogDatePick" value="' + today + '">' +
-    '<button class="btn btn-primary btn-sm" onclick="postponeBacklogPicked()">顺延到该日</button>' +
-    '</div>';
   html += '<div>' + list.map(todoBacklogRowHtml).join('') + '</div>';
   el.innerHTML = html;
 }
 
-// 显式批量顺延：只改日期（多日事项保留原跨度）。必须用户点按钮 + 二次确认，绝不自动执行。
-function postponeBacklogTo(dateStr) {
-  if (!dateStr) { toast('请先选择日期'); return; }
-  var list = todosBacklogList();
-  if (!list.length) { toast('没有积压事项'); return; }
-  var msg = '把 ' + list.length + ' 条积压事项的日期改到 ' + dateStr + '？\n\n只改日期，内容和标签不变；多日事项保留原来的天数跨度。';
-  if (!confirm(msg)) return;
-  var now = new Date().toISOString();
-  list.forEach(function(t) {
-    var span = 0;
-    if (t.dateEnd && t.date && t.dateEnd > t.date) {
-      span = Math.round((new Date(t.dateEnd + 'T00:00:00').getTime() - new Date(t.date + 'T00:00:00').getTime()) / 86400000);
-    }
-    t.date = dateStr;
-    if (span > 0) {
-      // 用 shiftDate 按本地日期推算，避免 toISOString() 转 UTC 导致日期偏一天
-      t.dateEnd = shiftDate(dateStr, span);
-    } else {
-      delete t.dateEnd;
-    }
-    t.updatedAt = now;
-    t._pendingPush = true;
-  });
-  saveTodos();
-  saveAll();
-  clearTodoEditing();
-  renderTodosView();
-  toast('已把 ' + list.length + ' 条顺延到 ' + dateStr);
-}
-
-function postponeBacklogPicked() {
-  var el = document.getElementById('backlogDatePick');
-  postponeBacklogTo(el ? el.value : '');
-}
+// 说明：这里刻意不提供「批量顺延」——一次性改动全部积压没有实际意义，
+// 每条事项该放到哪天只能逐条判断。改期请点该条文字，在行内编辑里改日期。
 
 function renderTodosCalendar() {
   var el = document.getElementById('todosCalendar');
@@ -13835,7 +13795,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024r';
+  window.__BUILD__ = 'build 20261024s';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
