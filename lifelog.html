@@ -7390,7 +7390,13 @@ function renderMedications() {
     list.innerHTML = '<div class="empty-state"><div class="empty-icon">💊</div><p>还没有药品记录，添加你正在服用的药品/保健品吧</p><button class="btn btn-primary" onclick="openMedicationModal()">➕ 添加药品</button></div>';
     return;
   }
-  const sorted = [...alive].sort((a,b) => (b.updatedAt||'').localeCompare(a.updatedAt||''));
+  // 排序：服用中的排前面，已停用的统一沉到最下面（各组内仍按最近更新倒序）
+  const sorted = [...alive].sort((a,b) => {
+    const sa = a.status === '已停用' ? 1 : 0;
+    const sb = b.status === '已停用' ? 1 : 0;
+    if (sa !== sb) return sa - sb;
+    return (b.updatedAt||'').localeCompare(a.updatedAt||'');
+  });
   let html = '';
   sorted.forEach(m => {
     const isStopped = m.status === '已停用';
@@ -13795,7 +13801,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024s';
+  window.__BUILD__ = 'build 20261024t';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
