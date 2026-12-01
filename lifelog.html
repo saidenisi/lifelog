@@ -2462,7 +2462,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
         <div class="card-body" style="padding:12px 16px;background:var(--info-bg)">
           <p class="text-sm" style="color:var(--info);line-height:1.6;margin:0">
-            <b>CK周期策略</b>
+            <b>持仓台账</b>：买卖都不用记流水——直接按交易软件显示的<b>持仓数</b>和<b>成本价</b>点 ✏️ 更新即可，盈亏和市值自动算。
           </p>
         </div>
         <div class="table-wrap" id="stockTableWrap">
@@ -7909,7 +7909,25 @@ function investNavResult(acc) {
   return { nav, shares, rate: shares != null ? nav - 1 : null };
 }
 function investAccountReturn(acc) {
-  return investNavResult(acc).rate;
+  // 净值法需要「两个以上市值点」才有意义：历史刚清空时只有今天一条，
+  // 用它会算出恒为 0% 的假收益率，所以点数不足时直接走成本法。
+  const mvPoints = (acc.balances || []).length + (acc.snapshots || []).length;
+  const nav = investNavResult(acc);
+  if (nav.rate != null && mvPoints >= 2) return nav.rate;
+  // 成本法：(股票市值 − 股票成本) / 股票成本。成本即你自己填的成本价，与台账口径一致。
+  // 成本为 0 的品种（如已回本的 ETF）无法算收益率，直接跳过，避免虚假的 +100%。
+  let cost = 0, mv = 0;
+  stocksOfAccount(acc.id).forEach(s => {
+    const cp = Number(s.costPrice) || 0;
+    if (cp <= 0) return;
+    const cur = getStockCurrency(s);
+    cost += convertToCNY(cp * (s.quantity || 0), cur);
+    const q = stockQuotes[s.id];
+    const price = (q && q.price != null) ? q.price : (s.manualPrice > 0 ? s.manualPrice : null);
+    if (price != null) mv += convertToCNY(price * s.quantity, cur);
+  });
+  if (cost <= 0) return null;
+  return (mv - cost) / cost;
 }
 // Current balance (CNY) of any account (invest accounts auto-compute market value)
 function getAccountBalanceCNY(acc) {
@@ -7931,6 +7949,34 @@ function fmtDualMoney(cny, currency) {
   const native = r ? cny / r : cny;
   return fmtCurrency(native, currency) +
     '<br><span class="text-muted" style="font-size:11px;font-weight:400">' + fmtMoney(cny) + '</span>';
+}
+
+// ===== 窄屏（≤768px）金额缩写：万 / 亿 =====
+// 股票表在 390px 手机上若用完整千分位，宽度会撑到 800+ px，必须长距离横滚；
+// 缩写成「万/亿」后基本能一屏看全。桌面端不受影响（原文见 fmtMoney / fmtCurrency）。
+function fmtMoneyNarrow(n) {
+  if (typeof window === 'undefined' || window.innerWidth > 768) return fmtMoney(n);
+  const s = n < 0 ? '-' : '';
+  const a = Math.abs(n);
+  if (a >= 1e8) return s + '¥' + (a / 1e8).toFixed(2) + '亿';
+  if (a >= 1e4) return s + '¥' + (a / 1e4).toFixed(1) + '万';
+  return s + '¥' + a.toFixed(0);
+}
+function fmtCurrencyNarrow(v, currency) {
+  if (typeof window === 'undefined' || window.innerWidth > 768) return fmtCurrency(v, currency);
+  const info = CURRENCY_INFO[currency] || { symbol: '' };
+  const s = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  if (a >= 1e8) return info.symbol + s + (a / 1e8).toFixed(2) + '亿';
+  if (a >= 1e4) return info.symbol + s + (a / 1e4).toFixed(1) + '万';
+  return info.symbol + s + a.toFixed(2);
+}
+function fmtDualMoneyNarrow(cny, currency) {
+  if (!currency || currency === 'CNY') return fmtMoneyNarrow(cny);
+  const r = getRate(currency);
+  const native = r ? cny / r : cny;
+  return fmtCurrencyNarrow(native, currency) +
+    '<br><span class="text-muted" style="font-size:11px;font-weight:400">' + fmtMoneyNarrow(cny) + '</span>';
 }
 
 // Upsert today's snapshot (drives the daily trend chart). 所有账户通用（不只投资类）。
@@ -9047,10 +9093,10 @@ function renderPassiveInvestment(passiveAccounts, passiveTotalCNY) {
       // 有明细：列出每一项的原币金额（股票不在这里，走「主动投资」）
       detail = hs.map(h => `<div style="white-space:nowrap">${h.name} ${fmtCurrency((h.amount != null ? h.amount : (h.quantity || 0)), h.currency || cur)}</div>`).join('');
     } else {
-      // 无明细：以「最新余额」为原币金额（cash 通常为空，不能直接读 a.cash，否则显示 0）
+      // 无明细：以「最新余额」为原币金额；余额已并入 cash 时直接显示现金
       const lb = getLatestBalance(a);
       const amt = (lb && lb.amount != null) ? lb.amount : (a.cash || 0);
-      detail = '余额 ' + fmtCurrency(amt, cur) + (lb ? '' : '（未记录）');
+      detail = (lb ? '余额 ' : '账户价值 ') + fmtCurrency(amt, cur) + ((!lb && !(a.cash)) ? '（未记录）' : '');
     }
     const curBadge = cur === 'CNY' ? 'badge-success' : 'badge-info';
     html += `<tr>
@@ -13560,102 +13606,57 @@ function renderStocks() {
     }
     return;
   }
-  let html = `<table style="min-width:700px"><thead><tr>
-    <th style="width:30px"></th><th class="col-sticky-left">股票</th><th>持仓</th><th>成本</th><th>现价</th><th>盈亏</th>
-    <th>止盈点</th><th>信号</th><th style="text-align:right" class="col-sticky-right">操作</th>
+  let html = `<table><thead><tr>
+    <th style="width:30px"></th><th class="col-sticky-left">标的</th><th style="text-align:right">持仓</th><th style="text-align:right">成本</th><th style="text-align:right">现价</th><th style="text-align:right">盈亏</th><th style="text-align:right">市值</th><th style="text-align:right" class="col-sticky-right">操作</th>
   </tr></thead><tbody>`;
+  // 价格/成本显示：最多 4 位小数并去掉多余的 0（0.6595 → "0.6595"，33.2 → "33.2"）
+  const fmtPx = v => (v == null ? '—' : String(Number(Number(v).toFixed(4))));
   filteredStocks().forEach((s, idx) => {
     const q = stockQuotes[s.id];
-    const hasPrice = q && q.price != null;  // price available (API, manual, or K-line fallback)
+    const hasPrice = q && q.price != null;
     const price = hasPrice ? q.price : null;
-    // 低频账户（除东财外）：不做四周期，成本用填写的成本价，止盈点/信号列留空
-    const simpleMode = isSimpleTradeAccount(accountData.find(a => a.id === s.accountId && !a._deleted));
-    const avgCost = simpleMode ? (Number(s.costPrice) || 0) : stockAvgCost(s);
-    const pnl = (price != null && avgCost) ? ((price - avgCost) / avgCost * 100) : null;
-    const pnlVal = (price != null && avgCost) ? ((price - avgCost) * s.quantity) : null;
+    const cur = getStockCurrency(s);
+    // 台账口径：成本 = 你自己填的成本价（与交易软件一致），不做四份批次加权
+    const avgCost = Number(s.costPrice) || 0;
+    const baseCost = avgCost > 0 ? avgCost : null;   // 成本为 0 就不算百分比，避免除零
+    const pnl = (price != null && baseCost) ? ((price - baseCost) / baseCost * 100) : null;
+    const pnlVal = (price != null && baseCost) ? ((price - baseCost) * s.quantity) : null;
+    const mvNative = (price != null) ? price * s.quantity : null;
     const isManual = q && q.error && q.error.includes('手动现价');
 
-    // Take-profit / buy-point cells: 持仓显示卖出预警点，空仓显示买入点
-    function tpCell() {
-      if (simpleMode) return '<td class="text-muted" title="低频账户不做分钟级预警">—</td>';
-      if (!hasPrice) return '<td class="text-muted">—</td>';
-      const mk = (key) => {
-        const d = (q && q.lots && q.lots[key]) || {};
-        const holding = lotIsHolding(s.lots ? s.lots[key] : null);
-        const label = lotDisplayName(key, !holding);
-        if (holding) {
-          if (d.tp == null) return `<span class="text-muted">${label}—</span>`;
-          const breached = price < d.tp;
-          return `<span>${label} <span class="${breached ? 'ma-down' : 'ma-up'}">${d.tp.toFixed(2)}${breached ? '↓破' : '↑'}</span></span>`;
-        }
-        if (d.bp == null) return `<span class="text-muted">${label}—</span>`;
-        return `<span>${label} <span class="${d.bpBroken ? 'ma-up' : 'text-muted'}">${d.bp.toFixed(2)}${d.bpBroken ? '↑破' : ''}</span></span>`;
-      };
-      return `<td style="font-size:10px;line-height:1.7;white-space:nowrap">${mk('m30')} ${mk('m60')}<br>${mk('m120')} ${mk('daily')}</td>`;
-    }
-
-    // Signal cell：按四周期派生状态汇总（跌破优先 > 买入信号 > 持有/等待）
-    let signalHtml = '<td class="text-muted">—</td>';
-    if (!simpleMode && hasPrice && q && q.lots) {
-      const breachTxt = [], firedTxt = [], waitTxt = [];
-      LOT_PERIODS.forEach(p => {
-        const d = q.lots[p.key]; if (!d) return;
-        const holding = lotIsHolding(s.lots ? s.lots[p.key] : null);
-        const nm = lotDisplayName(p.key, !holding);
-        if (holding) {
-          if (d.tp != null) {
-            if (price < d.tp) breachTxt.push(nm + ' 跌破 ' + d.tp.toFixed(2));
-            else waitTxt.push(nm + ' 预警 ' + d.tp.toFixed(2));
-          }
-        } else if (d.bp != null) {
-          if (d.bpBroken) firedTxt.push(nm + ' 突破 ' + d.bp.toFixed(2));
-          else waitTxt.push(nm + ' 待破 ' + d.bp.toFixed(2));
-        }
-      });
-      const sub = arr => `<div style="font-size:10px;color:var(--text-muted);margin-top:2px">${arr.join('<br>')}</div>`;
-      if (breachTxt.length) signalHtml = `<td><span class="signal-sellall">🔻 止盈提示</span>${sub(breachTxt)}</td>`;
-      else if (firedTxt.length) signalHtml = `<td><span class="signal-buy">🔺 买入信号</span>${sub(firedTxt)}</td>`;
-      else if (waitTxt.length) signalHtml = `<td><span class="signal-hold">🟢 持有 / 等待</span>${sub(waitTxt)}</td>`;
-      else if (!lotHeldQty(s)) signalHtml = `<td><span class="signal-hold">⏳ 空仓，等待买入点</span></td>`;
-      if (q.error) signalHtml = signalHtml.replace('</td>', `<div style="font-size:10px;color:var(--text-muted);margin-top:2px">${q.error}</div></td>`);
-    } else if (q && q.error) {
-      signalHtml = `<td class="text-muted text-sm" style="font-size:11px">${q.error}</td>`;
-    }
-
-    // PnL cell
-    let pnlHtml = '<td class="text-muted">—</td>';
+    // 盈亏
+    let pnlHtml = '<td class="text-muted" style="text-align:right">—</td>';
     if (pnl != null) {
-      const cur = getStockCurrency(s);
       const pnlColor = pnl >= 0 ? 'var(--danger)' : 'var(--success)';
       const pnlSign = pnl >= 0 ? '+' : '';
-      // Convert PnL amount to CNY (percentage is currency-agnostic, already correct)
       const pnlCny = convertToCNY(pnlVal, cur);
       const curNote = cur !== 'CNY'
-        ? `<br><span class="text-muted" style="font-size:10px;opacity:.75">${pnlSign}${pnlVal.toFixed(0)} ${cur}</span>`
+        ? `<br><span class="text-muted" style="font-size:10px;opacity:.75">${fmtCurrencyNarrow(pnlVal, cur)}</span>`
         : '';
-      pnlHtml = `<td style="color:${pnlColor};font-weight:700">${pnlSign}${pnl.toFixed(1)}%<br><span class="text-muted" style="font-size:11px;font-weight:400">${pnlSign}¥${pnlCny.toFixed(0)}</span>${curNote}</td>`;
+      pnlHtml = `<td style="color:${pnlColor};font-weight:700;text-align:right;white-space:nowrap">${pnlSign}${pnl.toFixed(1)}%<br><span class="text-muted" style="font-size:11px;font-weight:400">${fmtMoneyNarrow(pnlCny)}</span>${curNote}</td>`;
     }
+    // 市值（原币 + 折人民币）
+    const mvHtml = mvNative != null
+      ? `<td style="text-align:right;white-space:nowrap;font-weight:600">${fmtDualMoneyNarrow(convertToCNY(mvNative, cur), cur)}</td>`
+      : '<td class="text-muted" style="text-align:right">—</td>';
 
     html += `<tr>
       <td style="padding:0 2px;text-align:center">
         <button class="btn-icon" style="font-size:12px;width:20px;height:20px" onclick="moveStock('${s.id}',-1)" ${idx===0?'disabled style="opacity:.3;font-size:12px;width:20px;height:20px"':''} title="上移">▲</button>
         <button class="btn-icon" style="font-size:12px;width:20px;height:20px" onclick="moveStock('${s.id}',1)" ${idx===stockData.length-1?'disabled style="opacity:.3;font-size:12px;width:20px;height:20px"':''} title="下移">▼</button>
       </td>
-      <td class="col-sticky-left">
-        <span style="font-weight:600">${(q && q.name) ? q.name : s.name}</span>
-        <span class="badge badge-info" style="margin-left:4px">${s.code}</span>
-        ${s.note ? `<span class="text-muted" style="font-size:11px;margin-left:4px">${s.note}</span>` : ''}
+      <td class="col-sticky-left" style="white-space:normal;line-height:1.35">
+        <div style="font-weight:600">${(q && q.name) ? q.name : s.name}</div>
+        <div class="text-muted" style="font-size:11px">${s.code}${cur !== 'CNY' ? ' · ' + cur : ''}${s.note ? ' · ' + s.note : ''}</div>
       </td>
-      <td>${s.quantity}</td>
-      <td>${avgCost ? avgCost.toFixed(2) : '—'}</td>
-      <td style="font-weight:600">${price != null ? price.toFixed(2) + (isManual ? ' <span class="badge badge-warning" style="font-size:9px;padding:1px 4px">手动</span>' : '') : '<span class="text-muted">—</span>'}</td>
+      <td style="text-align:right">${s.quantity}</td>
+      <td style="text-align:right">${avgCost ? fmtPx(avgCost) : '—'}</td>
+      <td style="text-align:right;font-weight:600">${price != null ? fmtPx(price) + (isManual ? ' <span class="badge badge-warning" style="font-size:9px;padding:1px 4px">手动</span>' : '') : '<span class="text-muted">—</span>'}</td>
       ${pnlHtml}
-      ${tpCell()}
-      ${signalHtml}
+      ${mvHtml}
       <td style="text-align:right;white-space:nowrap" class="col-sticky-right">
-        <button class="btn-icon" onclick="openTradeModal('${s.id}')" title="交易面板（四份持仓）">🎯</button>
-        <button class="btn-icon" onclick="refreshSingleStock('${s.id}')" title="刷新">🔄</button>
-        <button class="btn-icon" onclick="openStockModal('${s.id}')" title="编辑">✏️</button>
+        <button class="btn-icon" onclick="refreshSingleStock('${s.id}')" title="刷新行情">🔄</button>
+        <button class="btn-icon" onclick="openStockModal('${s.id}')" title="按交易软件更新持仓/成本">✏️</button>
         <button class="btn-icon" onclick="deleteStock('${s.id}')" title="删除">🗑️</button>
       </td>
     </tr>`;
@@ -13672,9 +13673,17 @@ function renderStocks() {
       totalValue += convertToCNY(q.price * s.quantity, cur);
       valByCur[cur] = (valByCur[cur] || 0) + q.price * s.quantity;
     }
-    if (s.costPrice) {
-      totalCost += convertToCNY(s.costPrice * s.quantity, cur);
-      costByCur[cur] = (costByCur[cur] || 0) + s.costPrice * s.quantity;
+    // 成本为 0 的品种（已回本/负成本改记 0）按「市值即成本」处理，
+    // 否则它的全部市值都会变成虚假盈利，把合计收益率拉飞。
+    const cp = Number(s.costPrice) || 0;
+    const refPrice = (q && q.price) ? q.price : null;
+    if (refPrice != null) {
+      const effCost = cp > 0 ? cp : refPrice;
+      totalCost += convertToCNY(effCost * s.quantity, cur);
+      costByCur[cur] = (costByCur[cur] || 0) + effCost * s.quantity;
+    } else if (cp > 0) {
+      totalCost += convertToCNY(cp * s.quantity, cur);
+      costByCur[cur] = (costByCur[cur] || 0) + cp * s.quantity;
     }
   });
   // 可用资金 = 账户级现金（account.cash），同一账户下所有股票共用一份
@@ -13694,14 +13703,13 @@ function renderStocks() {
   const pnlSign = totalPnl >= 0 ? '+' : '';
   // 非人民币标的：按币种分行给出原币市值（满足「原币 + 折人民币」并列）
   const curLines = Object.keys(valByCur).filter(c => c !== 'CNY')
-    .map(c => fmtCurrency(valByCur[c], c)).join(' · ');
+    .map(c => fmtCurrencyNarrow(valByCur[c], c)).join(' · ');
   html += `<tr style="border-top:2px solid var(--border)">
     <td></td>
     <td style="font-weight:700">合计</td>
-    <td colspan="2"></td>
-    <td style="font-weight:700">¥${totalValue.toFixed(0)}${curLines ? `<br><span class="text-muted" style="font-size:11px;font-weight:400">${curLines}</span>` : ''}</td>
-    <td style="font-weight:700;color:${pnlColor}">${pnlSign}¥${totalPnl.toFixed(0)}<br><span style="font-size:11px;font-weight:400">${pnlSign}${totalPnlPct.toFixed(1)}%</span></td>
-    <td colspan="2" style="font-size:11px;color:var(--text-muted)">可用资金 ¥${totalCash.toFixed(0)} ｜ 总资金 ¥${totalCapital.toFixed(0)}${Object.keys(cashByCur).filter(c => c !== 'CNY').length ? '<br>现金原币 ' + Object.keys(cashByCur).filter(c => c !== 'CNY').map(c => fmtCurrency(cashByCur[c], c)).join(' · ') : ''}</td>
+    <td colspan="3" style="font-size:11px;color:var(--text-muted);text-align:right;white-space:normal;line-height:1.5">可用资金 ${fmtMoneyNarrow(totalCash)}<br>总资金 ${fmtMoneyNarrow(totalCapital)}${Object.keys(cashByCur).filter(c => c !== 'CNY').length ? '<br>现金原币 ' + Object.keys(cashByCur).filter(c => c !== 'CNY').map(c => fmtCurrencyNarrow(cashByCur[c], c)).join(' · ') : ''}</td>
+    <td style="font-weight:700;color:${pnlColor};text-align:right;white-space:nowrap">${fmtMoneyNarrow(totalPnl)}<br><span style="font-size:11px;font-weight:400">${pnlSign}${totalPnlPct.toFixed(1)}%</span></td>
+    <td style="font-weight:700;text-align:right;white-space:normal;line-height:1.5">${fmtMoneyNarrow(totalValue)}${curLines ? `<br><span class="text-muted" style="font-size:11px;font-weight:400">${curLines}</span>` : ''}</td>
     <td></td>
   </tr>`;
   html += '</tbody></table>';
@@ -13786,7 +13794,8 @@ function saveStock() {
   const quantity = parseFloat(document.getElementById('stockQty').value);
   if (!quantity || quantity <= 0) { toast('请输入有效持仓数量'); return; }
   const costPrice = parseFloat(document.getElementById('stockCost').value);
-  if (!costPrice || costPrice <= 0) { toast('请输入有效成本价'); return; }
+  // 允许成本价 0（例如已经回本的品种、或用负成本改记 0），负数不接受
+  if (isNaN(costPrice) || costPrice < 0) { toast('请输入有效成本价（可为 0）'); return; }
   const note = document.getElementById('stockNote').value;
   const manualPriceInput = document.getElementById('stockManualPrice').value;
   const manualPrice = manualPriceInput ? parseFloat(manualPriceInput) : null;
@@ -13959,7 +13968,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024w';
+  window.__BUILD__ = 'build 20261024x';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
