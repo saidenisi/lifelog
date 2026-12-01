@@ -1514,6 +1514,28 @@ body.touch-ui .cover-picker-help{display:block}
 .en-sum{font-size:12.5px;line-height:1.65;color:var(--text-secondary);margin-top:3px}
 .en-src{font-size:11px;color:var(--text-muted);margin-top:5px}
 .en-src a{color:var(--info);text-decoration:none}
+/* ===== IPO 追踪（置顶，不受时间筛选影响） ===== */
+.ipo-box{padding:0;margin-bottom:2px}
+.ipo-box-head{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--text-muted);letter-spacing:.4px;padding:13px 0 7px;border-bottom:1px solid var(--border)}
+.ipo-box-head .cnt{font-weight:400;letter-spacing:0}
+.ipo-row{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--border-light)}
+.ipo-row:last-child{border-bottom:none}
+.ipo-main{flex:1;min-width:0}
+.ipo-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ipo-co{font-size:13.5px;font-weight:700;color:var(--text)}
+.ipo-stage{font-size:10.5px;padding:1px 6px;border-radius:4px;font-weight:700;white-space:nowrap}
+.ipo-stage.s-early{background:rgba(37,99,235,.13);color:#1d4ed8}
+.ipo-stage.s-pause{background:rgba(217,119,6,.16);color:#b45309}
+.ipo-stage.s-go{background:rgba(22,163,74,.15);color:#15803d}
+.ipo-stage.s-rumor{background:rgba(148,163,184,.22);color:#475569}
+.ipo-latest{font-size:12.5px;color:var(--text-secondary);line-height:1.55;margin-top:3px}
+.ipo-meta{font-size:10.5px;color:var(--text-muted);margin-top:3px}
+.ipo-meta a{color:var(--info);text-decoration:none}
+/* 流里的 IPO 条目：红色左边条 + 传闻黄标 */
+.en-item.is-ipo{border-left:2px solid #dc2626;padding-left:9px}
+.en-item.is-ipo.is-rumor{border-left-color:#d97706}
+.en-rumor{font-size:10px;padding:1px 5px;border-radius:3px;background:rgba(217,119,6,.16);color:#b45309;font-weight:700}
+
 /* 已停用分界：小标题 + 右侧延伸的细分隔线（容器已有 10px gap，这里只补上方留白） */
 .med-divider{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:11.5px;color:var(--text-muted);letter-spacing:.3px}
 .med-divider::after{content:'';flex:1;height:1px;background:var(--border)}
@@ -10627,6 +10649,44 @@ const EN_TAGS = {
   '融资': 'fin', 'IPO': 'ipo', '产品': 'tech', '技术': 'tech',
   '订单': 'order', '合作': 'order', '人事': '', '其他': ''
 };
+
+// ===== IPO 判定与阶段配色 =====
+// 广义 IPO 相关：tag==='IPO' 或显式 ipo:true（含辅导/受理/问询/中止/过会/注册/发行/上市）
+// 以及「上市传闻 / 估值传闻 / 股东退出」这类间接信号（用户明确要求「连猜测也要」）
+// rumor:true 表示未获官方证实，界面上必须标出来，不能与官方公告混为一谈
+function enIsIpo(n) {
+  if (!n) return false;
+  return n.ipo === true || String(n.tag || '').toUpperCase() === 'IPO';
+}
+function enIsRumor(n) {
+  return !!(n && n.rumor === true);
+}
+// 阶段 → 配色档位：早期(蓝) / 受阻(橙) / 临门(绿) / 传闻(灰)
+function ipoStageClass(stage, rumor) {
+  if (rumor) return 's-rumor';
+  const t = String(stage || '');
+  if (/中止|暂缓|终止|撤回|被否|否决/.test(t)) return 's-pause';
+  if (/过会|注册|发行|上市|挂牌|敲钟/.test(t)) return 's-go';
+  return 's-early';
+}
+// IPO 追踪区数据：只看存活记录、不受「近 N 天」筛选影响，每家公司取最新一条
+function ipoTrackRows() {
+  const map = {};
+  equityNewsData.forEach(function (n) {
+    if (!n || n._deleted || !enIsIpo(n)) return;
+    const co = String(n.company || '').trim();
+    if (!co) return;
+    const cur = map[co];
+    const nd = String(n.date || '');
+    if (!cur || nd > String(cur.date || '') ||
+        (nd === String(cur.date || '') && String(n.createdAt || '') > String(cur.createdAt || ''))) {
+      map[co] = n;
+    }
+  });
+  return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+    return String(b.date || '').localeCompare(String(a.date || ''));
+  });
+}
 function equityNewsVisible() {
   const sel = document.getElementById('equityNewsRange');
   const days = sel ? parseInt(sel.value, 10) : 7;
@@ -10654,18 +10714,55 @@ function renderEquityNews() {
     if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
     return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
   });
+  const ipoRows = ipoTrackRows();
   const meta = document.getElementById('equityNewsMeta');
   if (meta) {
     var lastDate = alive.map(function (n) { return n.date; }).sort().slice(-1)[0];
-    meta.textContent = list.length + ' 条' + (lastDate ? ' · 最新抓取 ' + lastDate.slice(5) : '');
+    meta.textContent = list.length + ' 条' +
+      (ipoRows.length ? ' · IPO ' + ipoRows.length + ' 家' : '') +
+      (lastDate ? ' · 最新 ' + lastDate.slice(5) : '');
   }
+
+  // ===== IPO 追踪：永远置顶，不受「近 N 天」筛选影响 =====
+  // 原因：IPO 是低频长周期事件（受理→问询→中止→过会→注册），
+  // 三个月没新消息不代表进程归零，按 7 天筛会把整条线索藏掉。
+  var html = '';
+  if (ipoRows.length) {
+    html += '<div class="ipo-box">' +
+      '<div class="ipo-box-head">🎯 IPO 追踪 <span class="cnt">' + ipoRows.length + ' 家 · 不受上方时间筛选 · 未标注即有正式报道</span></div>';
+    ipoRows.forEach(function (n) {
+      var rumor = enIsRumor(n);
+      var stage = String(n.stage || 'IPO');
+      var srcs = n.sources || [];
+      var first = srcs[0];
+      var srcTxt = '';
+      if (first) {
+        srcTxt = ' · ' + (first.url
+          ? '<a href="' + escapeHtml(first.url) + '" target="_blank" rel="noopener">' + escapeHtml(first.name || '来源') + '</a>'
+          : escapeHtml(first.name || '')) +
+          (srcs.length > 1 ? ' 等 ' + srcs.length + ' 家' : '');
+      }
+      html += '<div class="ipo-row"><div class="ipo-main">' +
+          '<div class="ipo-top">' +
+            '<span class="ipo-co">' + escapeHtml(n.company || '') + '</span>' +
+            '<span class="ipo-stage ' + ipoStageClass(stage, rumor) + '">' + escapeHtml(stage) + '</span>' +
+            (rumor ? '<span class="en-rumor">未证实</span>' : '') +
+          '</div>' +
+          (n.title ? '<div class="ipo-latest">' + escapeHtml(n.title) + '</div>' : '') +
+          '<div class="ipo-meta">' + escapeHtml(String(n.date || '')) + srcTxt + '</div>' +
+        '</div></div>';
+    });
+    html += '</div>';
+  }
+
   if (!list.length) {
-    wrap.innerHTML = '<div class="empty-state" style="padding:26px 8px"><div class="empty-icon">📰</div><p>这个区间没有新动态（无新闻就是无新闻，不会硬凑）</p></div>';
+    wrap.innerHTML = html + '<div class="empty-state" style="padding:' + (ipoRows.length ? '22px' : '26px') + ' 8px"><div class="empty-icon">📰</div><p>' +
+      (ipoRows.length ? '这个区间没有新动态（上方 IPO 追踪不受时间限制）' : '这个区间没有新动态（无新闻就是无新闻，不会硬凑）') +
+      '</p></div>';
     return;
   }
   var byDate = {};
   list.forEach(function (n) { var d = n.date || '—'; (byDate[d] = byDate[d] || []).push(n); });
-  var html = '';
   Object.keys(byDate).sort().reverse().forEach(function (d) {
     html += '<div class="en-date">' + escapeHtml(d) + ' · ' + byDate[d].length + ' 条</div>';
     byDate[d].forEach(function (n) {
@@ -10678,10 +10775,14 @@ function renderEquityNews() {
           : escapeHtml(first.name || '')) +
           (srcs.length > 1 ? ' 等 ' + srcs.length + ' 家' : '') + '</div>';
       }
-      html += '<div class="en-item">' +
+      var isIpo = enIsIpo(n), isRumor = enIsRumor(n);
+      var cls = 'en-item' + (isIpo ? ' is-ipo' : '') + (isIpo && isRumor ? ' is-rumor' : '');
+      var badges = '';
+      if (n.tag) badges += '<span class="en-tag ' + (EN_TAGS[n.tag] || '') + '">' + escapeHtml(n.tag) + '</span>';
+      if (isRumor) badges += '<span class="en-rumor">未证实</span>';
+      html += '<div class="' + cls + '">' +
         '<div class="en-head">' +
-          '<span class="en-co">' + escapeHtml(n.company || '') + '</span>' +
-          (n.tag ? '<span class="en-tag ' + (EN_TAGS[n.tag] || '') + '">' + escapeHtml(n.tag) + '</span>' : '') +
+          '<span class="en-co">' + escapeHtml(n.company || '') + '</span>' + badges +
           '<button class="btn-icon" style="margin-left:auto;font-size:14px" onclick="deleteEquityNews(\'' + n.id + '\')" title="删除">×</button>' +
         '</div>' +
         (n.title ? '<div class="en-title">' + escapeHtml(n.title) + '</div>' : '') +
@@ -14083,7 +14184,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024y';
+  window.__BUILD__ = 'build 20261024z';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
