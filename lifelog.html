@@ -1499,6 +1499,21 @@ body.touch-ui .cover-picker-help{display:block}
 .med-fields{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:4px}
 .hn-field b{color:var(--text-muted);font-weight:600;margin-right:4px}
 .med-notes{margin-top:8px;white-space:pre-wrap;line-height:1.6;font-size:13px;color:var(--text-muted)}
+/* ===== 长期不动资产「项目动态」 ===== */
+.en-date{font-size:11.5px;font-weight:600;color:var(--text-muted);letter-spacing:.4px;padding:14px 0 6px;border-bottom:1px solid var(--border-light)}
+.en-item{padding:11px 0;border-bottom:1px solid var(--border-light)}
+.en-item:last-child{border-bottom:none}
+.en-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.en-co{font-size:13px;font-weight:600;color:var(--text)}
+.en-tag{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--surface-hover);color:var(--text-muted)}
+.en-tag.fin{background:rgba(217,119,6,.12);color:#b45309}
+.en-tag.tech{background:rgba(37,99,235,.12);color:#1d4ed8}
+.en-tag.ipo{background:rgba(220,38,38,.12);color:#b91c1c}
+.en-tag.order{background:rgba(22,163,74,.12);color:#15803d}
+.en-title{font-size:13.5px;line-height:1.55;color:var(--text);margin-top:4px}
+.en-sum{font-size:12.5px;line-height:1.65;color:var(--text-secondary);margin-top:3px}
+.en-src{font-size:11px;color:var(--text-muted);margin-top:5px}
+.en-src a{color:var(--info);text-decoration:none}
 /* 已停用分界：小标题 + 右侧延伸的细分隔线（容器已有 10px gap，这里只补上方留白） */
 .med-divider{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:11.5px;color:var(--text-muted);letter-spacing:.3px}
 .med-divider::after{content:'';flex:1;height:1px;background:var(--border)}
@@ -2538,6 +2553,25 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
         <div class="table-wrap" id="accountTableWrap">
           <!-- table injected by JS -->
+        </div>
+      </div>
+
+      <!-- ===== 项目动态（股权项目资讯，每天 09:00 自动抓取） ===== -->
+      <div class="card mb-16">
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div class="card-title">📰 项目动态</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="text-muted" style="font-size:12px" id="equityNewsMeta">—</span>
+            <select class="form-select" id="equityNewsRange" onchange="renderEquityNews()" style="font-size:12px;padding:4px 8px;min-width:96px">
+              <option value="7">近 7 天</option>
+              <option value="30">近 30 天</option>
+              <option value="90">近 90 天</option>
+              <option value="0">全部</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body" id="equityNewsWrap" style="padding:0 16px">
+          <!-- injected by JS -->
         </div>
       </div>
 
@@ -3777,6 +3811,8 @@ let netGroupsData = DB.get('netGroups') || [];
 let netTagsData = DB.get('netTags') || [];
 let memosData = DB.get('memos') || [];
 let habitsData = DB.get('habits') || [];
+// 长期不动资产的「项目动态」：每天 09:00 自动抓取的股权项目资讯
+let equityNewsData = DB.get('equityNews') || [];
 let hlStateData = DB.get('hlState') || [];
 // 项目手动排序：单独一条极小的记录，只存 id 顺序（不碰项目本身的内容/时间戳，零风险）
 let projOrderData = DB.get('projOrder') || [];
@@ -4060,7 +4096,7 @@ function saveAll() {
 // ===== Cloud Sync (Supabase) =====
 const SUPABASE_URL = 'https://naazilvdmqsbwtlhlhkk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qgdOr6NGtOkYTlCf0X2vZQ_tXfsbFco';
-const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState'];
+const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews'];
 let _pullErrors = 0; // 记录最近一次拉取失败条数，供实时订阅状态判断，避免错误状态被覆盖
 
 // 原生 fetch 直接调 Supabase REST API，不依赖 supabase-js SDK（SDK 从外部 CDN 加载，
@@ -4258,6 +4294,7 @@ async function pullAllFromCloud() {
       case 'persons': personsData = merged; break;
       case 'memos': memosData = merged; break;
       case 'habits': habitsData = merged; break;
+      case 'equityNews': equityNewsData = merged; break;
       case 'hlState': hlStateData = merged; break;
     }
     DB.set(key, merged);
@@ -4508,6 +4545,7 @@ async function pushAllToCloud() {
                 case 'persons': personsData = localValue; break;
                 case 'memos': memosData = localValue; break;
                 case 'habits': habitsData = localValue; break;
+                case 'equityNews': equityNewsData = localValue; break;
                 case 'hlState': hlStateData = localValue; break;
               }
               DB.set(key, localValue);
@@ -9036,6 +9074,9 @@ function renderAccounts() {
 
   // Render active-investment account table (cash / market value / return / edit)
   renderInvestAccountsTable(activeAccounts.filter(a => a.category === 'invest'));
+
+  // 长期不动资产：项目动态
+  renderEquityNews();
 }
 
 // Active-investment account table: each account's cash, market value, return and
@@ -9963,7 +10004,7 @@ function showTextSaveFallback(text, filename, note, titleText) {
 }
 
 function exportAllData() {
-  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, hlState: hlStateData, exportDate: new Date().toISOString() };
+  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, equityNews: equityNewsData, hlState: hlStateData, exportDate: new Date().toISOString() };
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], {type: 'application/json'});
   const filename = `lifelog_backup_${todayStr()}.json`;
@@ -10186,6 +10227,7 @@ function importData(event) {
       if (data.persons) personsData = data.persons;
       if (data.memos) memosData = data.memos;
       if (data.habits) habitsData = data.habits;
+      if (data.equityNews) equityNewsData = data.equityNews;
       if (data.hlState) hlStateData = data.hlState;
       saveAll();
       saveAccounts();
@@ -10216,6 +10258,7 @@ function clearAllData() {
   personsData = [];
   memosData = [];
   habitsData = [];
+  equityNewsData = [];
   hlStateData = [];
   netGroupsData = [];
   netTagsData = [];
@@ -10577,6 +10620,78 @@ function appendImageBlock(url) {
 
 // ===== 打卡 =====
 function saveHabits() { DB.set('habits', habitsData); scheduleCloudPush(); }
+function saveEquityNews() { DB.set('equityNews', equityNewsData); scheduleCloudPush(); }
+
+// ===== 长期不动资产「项目动态」渲染 =====
+const EN_TAGS = {
+  '融资': 'fin', 'IPO': 'ipo', '产品': 'tech', '技术': 'tech',
+  '订单': 'order', '合作': 'order', '人事': '', '其他': ''
+};
+function equityNewsVisible() {
+  const sel = document.getElementById('equityNewsRange');
+  const days = sel ? parseInt(sel.value, 10) : 7;
+  const alive = equityNewsData.filter(function (n) { return n && !n._deleted; });
+  if (!days) return alive;
+  const from = shiftDate(todayStr(), -(days - 1));
+  return alive.filter(function (n) { return String(n.date || '') >= from; });
+}
+function deleteEquityNews(id) {
+  var n = equityNewsData.filter(function (x) { return x && x.id === id; })[0];
+  if (!n) return;
+  if (!confirm('删除这条动态？\n\n' + (n.company || '') + '：' + (n.title || ''))) return;
+  n._deleted = true;
+  n.updatedAt = new Date().toISOString();
+  n._pendingPush = true;
+  saveEquityNews();
+  renderEquityNews();
+  toast('已删除');
+}
+function renderEquityNews() {
+  const wrap = document.getElementById('equityNewsWrap');
+  if (!wrap) return;
+  const alive = equityNewsData.filter(function (n) { return n && !n._deleted; });
+  const list = equityNewsVisible().slice().sort(function (a, b) {
+    if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+  const meta = document.getElementById('equityNewsMeta');
+  if (meta) {
+    var lastDate = alive.map(function (n) { return n.date; }).sort().slice(-1)[0];
+    meta.textContent = list.length + ' 条' + (lastDate ? ' · 最新抓取 ' + lastDate.slice(5) : '');
+  }
+  if (!list.length) {
+    wrap.innerHTML = '<div class="empty-state" style="padding:26px 8px"><div class="empty-icon">📰</div><p>这个区间没有新动态（无新闻就是无新闻，不会硬凑）</p></div>';
+    return;
+  }
+  var byDate = {};
+  list.forEach(function (n) { var d = n.date || '—'; (byDate[d] = byDate[d] || []).push(n); });
+  var html = '';
+  Object.keys(byDate).sort().reverse().forEach(function (d) {
+    html += '<div class="en-date">' + escapeHtml(d) + ' · ' + byDate[d].length + ' 条</div>';
+    byDate[d].forEach(function (n) {
+      var srcs = n.sources || [];
+      var srcHtml = '';
+      if (srcs.length) {
+        var first = srcs[0];
+        srcHtml = '<div class="en-src">来源：' + (first.url
+          ? '<a href="' + escapeHtml(first.url) + '" target="_blank" rel="noopener">' + escapeHtml(first.name || '链接') + '</a>'
+          : escapeHtml(first.name || '')) +
+          (srcs.length > 1 ? ' 等 ' + srcs.length + ' 家' : '') + '</div>';
+      }
+      html += '<div class="en-item">' +
+        '<div class="en-head">' +
+          '<span class="en-co">' + escapeHtml(n.company || '') + '</span>' +
+          (n.tag ? '<span class="en-tag ' + (EN_TAGS[n.tag] || '') + '">' + escapeHtml(n.tag) + '</span>' : '') +
+          '<button class="btn-icon" style="margin-left:auto;font-size:14px" onclick="deleteEquityNews(\'' + n.id + '\')" title="删除">×</button>' +
+        '</div>' +
+        (n.title ? '<div class="en-title">' + escapeHtml(n.title) + '</div>' : '') +
+        (n.summary ? '<div class="en-sum">' + escapeHtml(n.summary) + '</div>' : '') +
+        srcHtml +
+      '</div>';
+    });
+  });
+  wrap.innerHTML = html;
+}
 
 // 自动打卡的基准 = **该日之前**（严格 date < dateStr，不含当天、不含未来）所有睡眠记录的入睡平均。
 // 时点对齐：10 天前的判定只能拿 10 天前已知的数据去比，不能用今天才有的全量平均回头评分（否则会用到未来信息）。
@@ -13968,7 +14083,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024x';
+  window.__BUILD__ = 'build 20261024y';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
