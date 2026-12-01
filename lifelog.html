@@ -12405,19 +12405,21 @@ async function decodeGbk(buf) {
   catch(_) { return new TextDecoder().decode(buf); }
 }
 
-// Stock currency: determined by the owning account first (per user's fixed rule),
-// except 凯基证券 which follows the security's market. See MEMORY.md.
+// Stock currency: 按「标的代码」判定本位币（hk→HKD / us→USD / sh|sz→CNY），
+// 代码非标准时才回退到账户币种。
+// 2026-12-01 改：东财账户里的港股通标的也按 HKD 计价再折人民币——曾硬返回 CNY，
+// 把 HKD 报价当人民币乘数量，市值虚高约 6%，且与原币口径矛盾。
 function getStockCurrency(stock) {
-  const acc = accountData.find(a => a.id === stock.accountId && !a._deleted);
-  if (acc) {
-    if (acc.name === '东方财富证券') return 'CNY';  // 港股通标的也按 CNY（券商自动换汇）
-    if (acc.name === '香港招银证券' || acc.name === '香港招商银行') return 'HKD';
-    if (acc.name === '欧易虚拟币交易所') return 'USD';
-  }
-  // 凯基证券及其他：按代码前缀（us→USD, hk→HKD, sh/sz→CNY）
   const norm = normalizeStockCode(stock.code, stock.name);
   if (norm.startsWith('us')) return 'USD';
   if (norm.startsWith('hk')) return 'HKD';
+  if (norm.startsWith('sh') || norm.startsWith('sz')) return 'CNY';
+  const acc = accountData.find(a => a.id === stock.accountId && !a._deleted);
+  if (acc) {
+    if (acc.name === '香港招银证券' || acc.name === '香港招商银行') return 'HKD';
+    if (acc.name === '欧易虚拟币交易所') return 'USD';
+    return acc.currency || 'CNY';
+  }
   return 'CNY';
 }
 
@@ -13957,7 +13959,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024v';
+  window.__BUILD__ = 'build 20261024w';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
