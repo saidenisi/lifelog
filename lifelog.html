@@ -8123,6 +8123,17 @@ function accountValueOnDate(acc, date) {
 // Whole-portfolio market value (CNY) on a date. Today uses live market value
 // (cash + holdings + live quotes) so the chart's latest point matches the
 // account table's active-investment total; historical dates use fill-forward.
+// 一组账户在某日的合计（CNY）。账户级单日值可能为 null（那天没记录），
+// 所以逐账户累加时跳过 null；只有全部都取不到才返回 null（图上断点）。
+// 用于「流动资金曲线」「银行-理财余额曲线」——两条都只画合计、不按账户拆分。
+function accountsTotalOnDate(accs, date) {
+  let sum = null;
+  (accs || []).forEach(function (a) {
+    const v = accountValueOnDate(a, date);
+    if (v != null && !isNaN(v)) sum = (sum || 0) + v;
+  });
+  return sum;
+}
 function investTotalValueOnDate(investAccs, date) {
   if (date === todayStr()) {
     let sum = 0;
@@ -8765,7 +8776,6 @@ function renderAccounts() {
   // 之后没变化的日期由 fill-forward 继承，实现"沿用上一天"。
   seedTodaySnapshots();
   const colors = getChartColors();
-  const chartColors = [colors.primary, colors.success, colors.warning, colors.info, colors.purple, colors.danger, '#fb923c','#22d3ee','#a78bfa','#f472b6','#34d399','#fbbf24'];
 
   const catOrder = a => (ASSET_CATEGORIES[a.category] || ASSET_CATEGORIES.bank).order;
   // 流动资金账户（主动投资 + 银行理财）；长期不动 = 手动折叠 或 股权/保险/信托/房产
@@ -8800,23 +8810,20 @@ function renderAccounts() {
   allDates.add(todayStr());
   const sortedDates = [...allDates].sort();
 
-  const sortedAccounts = [...chartAccounts].sort((a, b) => getAccountBalanceCNY(a) - getAccountBalanceCNY(b));
-
-  const datasets = sortedAccounts.map((acc, idx) => {
-    const color = chartColors[idx % chartColors.length];
-    return {
-      label: acc.name,
-      data: sortedDates.map(d => accountValueOnDate(acc, d)),
-      backgroundColor: color + '40',
-      borderColor: color,
-      borderWidth: 1.5,
-      fill: true,
-      tension: 0.2,
-      pointRadius: 2,
-      pointHoverRadius: 5,
-      spanGaps: true
-    };
-  });
+  // 只画合计一条线（2026-12-02 用户要求：不按账户细分品种画曲线）
+  const liquidData = sortedDates.map(d => accountsTotalOnDate(chartAccounts, d));
+  const datasets = [{
+    label: '流动资金合计',
+    data: liquidData,
+    backgroundColor: colors.primary + '33',
+    borderColor: colors.primary,
+    borderWidth: 2,
+    fill: true,
+    tension: 0.2,
+    pointRadius: 2,
+    pointHoverRadius: 5,
+    spanGaps: true
+  }];
 
   destroyChart('accountChart');
   chartInstances.accountChart = new Chart(document.getElementById('accountChart'), {
@@ -8827,26 +8834,15 @@ function renderAccounts() {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: {
-          display: true,
-          position: 'top',
-          labels: { color: colors.text, font: { size: 11 }, boxWidth: 12, padding: 8 }
-        },
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: function(ctx) {
-              return ctx.dataset.label + ': ' + fmtMoney(ctx.parsed.y);
-            },
-            footer: function(items) {
-              const total = items.reduce((s, item) => s + (item.parsed.y || 0), 0);
-              return '流动资金合计: ' + fmtMoney(total);
-            }
+            label: function(ctx) { return '流动资金合计: ' + fmtMoney(ctx.parsed.y); }
           }
         }
       },
       scales: {
         y: {
-          stacked: true,
           grid: { color: colors.grid },
           ticks: { color: colors.text, callback: v => '¥' + (v/10000).toFixed(1) + 'w' }
         },
@@ -8863,48 +8859,40 @@ function renderAccounts() {
   });
   bankDates.add(todayStr());
   const bankSorted = [...bankDates].sort();
-  const bankAccs = [...passiveAccounts].sort((a, b) => getAccountBalanceCNY(a) - getAccountBalanceCNY(b));
+  // 同样只画合计一条线（不按各银行/各理财品种拆分）
   destroyChart('bankChart');
   if (document.getElementById('bankChart')) {
     chartInstances.bankChart = new Chart(document.getElementById('bankChart'), {
       type: 'line',
       data: {
         labels: bankSorted.map(fmtDate),
-        datasets: bankAccs.map((acc, idx) => {
-          const color = chartColors[idx % chartColors.length];
-          return {
-            label: acc.name,
-            data: bankSorted.map(d => accountValueOnDate(acc, d)),
-            backgroundColor: color + '40',
-            borderColor: color,
-            borderWidth: 1.5,
-            fill: true,
-            tension: 0.2,
-            pointRadius: 2,
-            pointHoverRadius: 5,
-            spanGaps: true
-          };
-        })
+        datasets: [{
+          label: '银行-理财合计',
+          data: bankSorted.map(d => accountsTotalOnDate(passiveAccounts, d)),
+          backgroundColor: colors.success + '33',
+          borderColor: colors.success,
+          borderWidth: 2,
+          fill: true,
+          tension: 0.2,
+          pointRadius: 2,
+          pointHoverRadius: 5,
+          spanGaps: true
+        }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { display: true, position: 'top', labels: { color: colors.text, font: { size: 11 }, boxWidth: 12, padding: 8 } },
+          legend: { display: false },
           tooltip: {
             callbacks: {
-              label: function(ctx) { return ctx.dataset.label + ': ' + fmtMoney(ctx.parsed.y); },
-              footer: function(items) {
-                const total = items.reduce((s, item) => s + (item.parsed.y || 0), 0);
-                return '银行-理财合计: ' + fmtMoney(total);
-              }
+              label: function(ctx) { return '银行-理财合计: ' + fmtMoney(ctx.parsed.y); }
             }
           }
         },
         scales: {
           y: {
-            stacked: true,
             grid: { color: colors.grid },
             ticks: { color: colors.text, callback: v => '¥' + (v/10000).toFixed(1) + 'w' }
           },
@@ -14187,7 +14175,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261202a';
+  window.__BUILD__ = 'build 20261202b';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
