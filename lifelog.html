@@ -10662,11 +10662,14 @@ function enIsRumor(n) {
   return !!(n && n.rumor === true);
 }
 // 阶段 → 配色档位：早期(蓝) / 受阻(橙) / 临门(绿) / 传闻(灰)
+// ⚠️ 判定顺序不能乱：「上市辅导」含「上市」二字，若先匹配 s-go 会被误判成临门阶段；
+// 同理「上市传闻」含「上市」。所以必须先把辅导/筹备类挑出去，再判受阻，最后才是临门。
 function ipoStageClass(stage, rumor) {
   if (rumor) return 's-rumor';
   const t = String(stage || '');
-  if (/中止|暂缓|终止|撤回|被否|否决/.test(t)) return 's-pause';
-  if (/过会|注册|发行|上市|挂牌|敲钟/.test(t)) return 's-go';
+  if (/辅导|备案|改制|筹备|Pre-?IPO/i.test(t)) return 's-early';
+  if (/中止|暂缓|暂停|终止|撤回|被否|否决|驳回/.test(t)) return 's-pause';
+  if (/过会|提交注册|注册生效|发行|申购|挂牌|敲钟|^上市$|上市$/.test(t)) return 's-go';
   return 's-early';
 }
 // IPO 追踪区数据：只看存活记录、不受「近 N 天」筛选影响，每家公司取最新一条
@@ -14184,7 +14187,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261024z';
+  window.__BUILD__ = 'build 20261202a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
