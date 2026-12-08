@@ -9,13 +9,14 @@
  * BUILD 必须与 lifelog.html 里的 build 号完全一致（deploy-lifelog.js 会强制校验，
  * 不一致直接拒绝部署）。每次部署换一个新缓存名，activate 时清掉旧的 lifelog-* 缓存。
  */
-const BUILD = '20261208c';
+const BUILD = '20261208d';
 const CACHE = 'lifelog-' + BUILD;
 const BASE = new URL('./', self.location).href;
 const HTML_URL = BASE + 'lifelog.html';
 const SW_URL = BASE + 'sw.js';
 const CORE = [
   HTML_URL,
+  BASE + 'chart.umd.js',
   BASE + 'highlights.js',
   BASE + 'manifest.webmanifest',
   BASE + 'icon-192.png',
