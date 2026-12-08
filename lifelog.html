@@ -1531,6 +1531,42 @@ body.touch-ui .cover-picker-help{display:block}
 .ipo-latest{font-size:12.5px;color:var(--text-secondary);line-height:1.55;margin-top:3px}
 .ipo-meta{font-size:10.5px;color:var(--text-muted);margin-top:3px}
 .ipo-meta a{color:var(--info);text-decoration:none}
+/* ===== 持仓台账：点数字直接改 ===== */
+.cell-edit{cursor:pointer;border-bottom:1px dashed transparent;border-radius:4px;transition:border-color .12s,background .12s}
+.cell-edit:hover{border-bottom-color:var(--border);background:var(--surface-hover)}
+.cell-edit .inline-num{width:100%;max-width:96px;min-width:54px;text-align:right;font:inherit;
+  font-variant-numeric:tabular-nums;padding:2px 4px;border:1px solid var(--primary);border-radius:5px;
+  background:var(--surface);color:var(--text);outline:none}
+/* ===== 已清仓折叠区 ===== */
+.closed-box{margin-top:12px;border:1px solid var(--border-light);border-radius:10px;background:var(--surface-hover);overflow:hidden}
+.closed-box>summary{cursor:pointer;padding:9px 12px;font-size:12.5px;color:var(--text-muted);list-style:none}
+.closed-box>summary::-webkit-details-marker{display:none}
+.closed-body{padding:0 12px 6px}
+.closed-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border-light);font-size:13px}
+.closed-name{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.closed-name span{font-size:11px}
+.closed-cur{font-size:12px;color:var(--text-secondary);white-space:nowrap}
+/* ===== 批量更新持仓面板 ===== */
+.batch-head,.batch-row{display:flex;align-items:center;gap:8px;padding:8px 0}
+.batch-head{font-size:11.5px;color:var(--text-muted);border-bottom:1px solid var(--border);padding-bottom:6px}
+.batch-row{border-bottom:1px solid var(--border-light)}
+.batch-head span:nth-child(1),.batch-name{flex:1;min-width:0}
+.batch-head span:nth-child(2),.batch-head span:nth-child(3){flex:0 0 84px;text-align:right}
+.batch-head span:nth-child(4){flex:0 0 56px;text-align:right}
+.batch-name{display:flex;flex-direction:column;line-height:1.35}
+.batch-name b{font-size:13px;font-weight:600}
+.batch-name span{font-size:11px}
+.batch-inp{flex:0 0 84px;text-align:right;font-size:13px;padding:5px 7px;font-variant-numeric:tabular-nums}
+.batch-pct{flex:0 0 56px;text-align:right;font-size:12px;color:var(--text-secondary)}
+.batch-foot{display:flex;justify-content:space-between;padding:10px 0 2px;font-size:12.5px;color:var(--text-secondary)}
+/* 手机（<=420px）：收紧输入框宽度，保证标的名称不被挤成一两个字 */
+@media (max-width:420px){
+  .batch-head,.batch-row{gap:6px}
+  .batch-head span:nth-child(2),.batch-head span:nth-child(3){flex:0 0 66px}
+  .batch-head span:nth-child(4){flex:0 0 44px}
+  .batch-inp{flex:0 0 66px;padding:5px 4px;font-size:12.5px}
+  .batch-pct{flex:0 0 44px;font-size:11px}
+}
 /* 流里的 IPO 条目：红色左边条 + 传闻黄标 */
 .en-item.is-ipo{border-left:2px solid #dc2626;padding-left:9px}
 .en-item.is-ipo.is-rumor{border-left-color:#d97706}
@@ -2494,6 +2530,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
             </select>
             <span id="stockAccountCashHint" class="text-muted" style="font-size:12px"></span>
             <button class="btn btn-ghost btn-sm" onclick="refreshAllStocks()">🔄 刷新行情</button>
+            <button class="btn btn-ghost btn-sm" onclick="openStockBatch()" title="一次改完所有标的的持仓数量与成本">📝 批量更新持仓</button>
             <button class="btn btn-primary btn-sm" onclick="openStockModal()">📈 调整主动投资产品</button>
           </div>
         </div>
@@ -3533,6 +3570,20 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </div>
 
 <!-- Stock Modal -->
+<div class="modal-overlay" id="stockBatchModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title">📝 批量更新持仓</div>
+      <button class="btn-icon" onclick="closeModal('stockBatchModal')">✕</button>
+    </div>
+    <div class="modal-body" id="stockBatchBody" style="max-height:62vh;overflow-y:auto"></div>
+    <div class="modal-footer">
+      <span class="text-muted" style="font-size:12px;margin-right:auto">只改持仓与成本，其它字段不动；持仓填 0 = 清仓</span>
+      <button class="btn btn-ghost" onclick="closeModal('stockBatchModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveStockBatch()">全部保存</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="stockModal">
   <div class="modal">
     <div class="modal-header">
@@ -13802,10 +13853,162 @@ function onStockAccountFilter() {
   renderStocks();
 }
 
+// ============================================================
+// 持仓台账 · 快速更新（行内改数字 / 批量面板 / 清仓归档）
+// 只写 quantity 与 costPrice 两个已有字段，不动数据结构、不迁移历史
+// ============================================================
+let _closedStocksOpen = false;
+let _inlineEditLock = false;
+
+// 统一写入：只改台账字段；若存在遗留的四批次记录，让批次数量与总持仓保持一致
+function applyLedgerUpdate(stock, qty, cost) {
+  if (!stock) return;
+  if (qty != null) stock.quantity = qty;
+  if (cost != null) stock.costPrice = cost;
+  if (qty != null && stock.lots) {
+    try {
+      const keys = LOT_PERIODS.filter(p => stock.lots[p.key] && stock.lots[p.key].status === 'holding').map(p => p.key);
+      if (keys.length) {
+        const base = Math.floor(qty / keys.length), rem = qty - base * keys.length;
+        keys.forEach((k, i) => { stock.lots[k].qty = (i === 0) ? base + rem : base; });
+      }
+    } catch (e) { /* 策略批次已撤出界面，出错不影响台账 */ }
+  }
+  stock.updatedAt = new Date().toISOString();
+  stock._pendingPush = true;
+}
+
+// 点数字就地变输入框：Enter / Tab 保存，Esc 取消，点别处也保存
+function startStockInlineEdit(id, field, td) {
+  if (!td || td.querySelector('input') || _inlineEditLock) return;
+  const s = stockData.find(x => x.id === id && !x._deleted);
+  if (!s) return;
+  const isQty = field === 'qty';
+  const raw = isQty ? (Number(s.quantity) || 0) : (Number(s.costPrice) || 0);
+  const prev = td.innerHTML;
+  const inp = document.createElement('input');
+  inp.type = 'number';
+  inp.className = 'inline-num';
+  inp.step = isQty ? '1' : '0.0001';
+  inp.min = '0';
+  inp.value = raw;
+  td.innerHTML = '';
+  td.appendChild(inp);
+  _inlineEditLock = true;
+  inp.focus();
+  inp.select();
+  let done = false;
+  function finish(save) {
+    if (done) return;
+    done = true;
+    _inlineEditLock = false;
+    if (save) commitStockInline(id, field, inp.value);
+    else td.innerHTML = prev;
+  }
+  inp.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); finish(true); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', function () { finish(true); });
+}
+
+function commitStockInline(id, field, value) {
+  const s = stockData.find(x => x.id === id && !x._deleted);
+  if (!s) { renderStocks(); return; }
+  const raw = String(value).trim();
+  if (raw === '') { renderStocks(); return; }              // 清空 = 取消，不改动
+  const v = Number(raw);
+  if (isNaN(v) || v < 0) { toast('请输入不小于 0 的数字'); renderStocks(); return; }
+  if (field === 'qty') {
+    if (v === (Number(s.quantity) || 0)) { renderStocks(); return; }
+    applyLedgerUpdate(s, v, null);
+    saveStocks(); renderStocks(); renderAccounts();
+    toast(v === 0 ? (s.name + ' 已归入「已清仓」，点开可改回') : ('持仓已更新为 ' + v));
+  } else {
+    if (v === (Number(s.costPrice) || 0)) { renderStocks(); return; }
+    applyLedgerUpdate(s, null, v);
+    saveStocks(); renderStocks();
+    toast('成本价已更新为 ' + v);
+  }
+}
+
+// ---------- 批量更新面板 ----------
+function openStockBatch() {
+  const list = filteredStocks().filter(s => (Number(s.quantity) || 0) > 0);
+  if (!list.length) { toast('当前没有在持标的'); return; }
+  const body = document.getElementById('stockBatchBody');
+  body.innerHTML =
+    '<div class="batch-head"><span>标的</span><span>持仓</span><span>成本</span><span>占比</span></div>' +
+    list.map(s => {
+      const q = stockQuotes[s.id];
+      const nm = (q && q.name) ? q.name : s.name;
+      return '<div class="batch-row" data-sid="' + s.id + '">' +
+        '<div class="batch-name"><b>' + escapeHtml(nm) + '</b><span class="text-muted">' + escapeHtml(s.code) + '</span></div>' +
+        '<input class="form-input batch-inp" type="number" min="0" step="1" data-f="qty" value="' + (Number(s.quantity) || 0) + '" oninput="updateBatchPct()">' +
+        '<input class="form-input batch-inp" type="number" min="0" step="0.0001" data-f="cost" value="' + (Number(s.costPrice) || 0) + '" oninput="updateBatchPct()">' +
+        '<span class="batch-pct num">—</span>' +
+      '</div>';
+    }).join('') +
+    '<div class="batch-foot"><span>合计市值</span><b class="num" id="batchTotalMV">—</b></div>';
+  updateBatchPct();
+  document.getElementById('stockBatchModal').classList.add('active');
+}
+
+// 边改边算占比：改完立刻知道「调完之后仓位长什么样」
+function updateBatchPct() {
+  const rows = Array.from(document.querySelectorAll('#stockBatchBody .batch-row'));
+  const vals = rows.map(r => {
+    const s = stockData.find(x => x.id === r.dataset.sid);
+    const qtyInp = r.querySelector('[data-f="qty"]');
+    const qty = Number(qtyInp && qtyInp.value) || 0;
+    const q = stockQuotes[r.dataset.sid];
+    const price = (q && q.price != null) ? q.price : ((s && s.manualPrice > 0) ? s.manualPrice : null);
+    const cur = s ? getStockCurrency(s) : 'CNY';
+    return { row: r, cny: price != null ? convertToCNY(price * qty, cur) : 0, hasPrice: price != null };
+  });
+  const total = vals.reduce((a, b) => a + b.cny, 0);
+  vals.forEach(v => {
+    const el = v.row.querySelector('.batch-pct');
+    if (el) el.textContent = (v.hasPrice && total > 0) ? (v.cny / total * 100).toFixed(1) + '%' : '—';
+  });
+  const t = document.getElementById('batchTotalMV');
+  if (t) t.textContent = fmtMoney(total);
+}
+
+function saveStockBatch() {
+  const rows = Array.from(document.querySelectorAll('#stockBatchBody .batch-row'));
+  let changed = 0;
+  rows.forEach(r => {
+    const s = stockData.find(x => x.id === r.dataset.sid && !x._deleted);
+    if (!s) return;
+    const qtyRaw = (r.querySelector('[data-f="qty"]') || {}).value;
+    const costRaw = (r.querySelector('[data-f="cost"]') || {}).value;
+    const qty = String(qtyRaw).trim() === '' ? null : Number(qtyRaw);
+    const cost = String(costRaw).trim() === '' ? null : Number(costRaw);
+    if (qty != null && (isNaN(qty) || qty < 0)) return;
+    if (cost != null && (isNaN(cost) || cost < 0)) return;
+    const dq = qty != null && qty !== (Number(s.quantity) || 0);
+    const dc = cost != null && cost !== (Number(s.costPrice) || 0);
+    if (!dq && !dc) return;
+    applyLedgerUpdate(s, dq ? qty : null, dc ? cost : null);
+    changed++;
+  });
+  if (!changed) { closeModal('stockBatchModal'); toast('没有任何改动'); return; }
+  saveStocks();
+  renderStocks();
+  renderAccounts();
+  closeModal('stockBatchModal');
+  toast('已更新 ' + changed + ' 只标的');
+}
+
 function renderStocks() {
   renderStockAccountFilter();
   const wrap = document.getElementById('stockTableWrap');
-  if (filteredStocks().length === 0) {
+  // 台账分组：数量 >0 为在持；<=0 归入「已清仓」折叠区（把数量改回去即可恢复）
+  const allFiltered = filteredStocks();
+  const heldList = allFiltered.filter(s => (Number(s.quantity) || 0) > 0);
+  const closedList = allFiltered.filter(s => (Number(s.quantity) || 0) <= 0);
+  if (allFiltered.length === 0) {
     if (stockData.length === 0) {
       wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">📈</div><p>还没有持仓，添加你的第一个主动投资产品吧</p><button class="btn btn-primary" onclick="openStockModal()">📈 调整主动投资产品</button></div>`;
     } else {
@@ -13818,7 +14021,7 @@ function renderStocks() {
   </tr></thead><tbody>`;
   // 价格/成本显示：最多 4 位小数并去掉多余的 0（0.6595 → "0.6595"，33.2 → "33.2"）
   const fmtPx = v => (v == null ? '—' : String(Number(Number(v).toFixed(4))));
-  filteredStocks().forEach((s, idx) => {
+  heldList.forEach((s, idx) => {
     const q = stockQuotes[s.id];
     const hasPrice = q && q.price != null;
     const price = hasPrice ? q.price : null;
@@ -13850,14 +14053,14 @@ function renderStocks() {
     html += `<tr>
       <td style="padding:0 2px;text-align:center">
         <button class="btn-icon" style="font-size:12px;width:20px;height:20px" onclick="moveStock('${s.id}',-1)" ${idx===0?'disabled style="opacity:.3;font-size:12px;width:20px;height:20px"':''} title="上移">▲</button>
-        <button class="btn-icon" style="font-size:12px;width:20px;height:20px" onclick="moveStock('${s.id}',1)" ${idx===stockData.length-1?'disabled style="opacity:.3;font-size:12px;width:20px;height:20px"':''} title="下移">▼</button>
+        <button class="btn-icon" style="font-size:12px;width:20px;height:20px" onclick="moveStock('${s.id}',1)" ${idx===heldList.length-1?'disabled style="opacity:.3;font-size:12px;width:20px;height:20px"':''} title="下移">▼</button>
       </td>
       <td class="col-sticky-left" style="white-space:normal;line-height:1.35">
         <div style="font-weight:600">${(q && q.name) ? q.name : s.name}</div>
         <div class="text-muted" style="font-size:11px">${s.code}${cur !== 'CNY' ? ' · ' + cur : ''}${s.note ? ' · ' + s.note : ''}</div>
       </td>
-      <td style="text-align:right">${s.quantity}</td>
-      <td style="text-align:right">${avgCost ? fmtPx(avgCost) : '—'}</td>
+      <td style="text-align:right" class="cell-edit" onclick="startStockInlineEdit('${s.id}','qty',this)" title="点一下改持仓数量">${s.quantity}</td>
+      <td style="text-align:right" class="cell-edit" onclick="startStockInlineEdit('${s.id}','cost',this)" title="点一下改成本价">${avgCost ? fmtPx(avgCost) : '—'}</td>
       <td style="text-align:right;font-weight:600">${price != null ? fmtPx(price) + (isManual ? ' <span class="badge badge-warning" style="font-size:9px;padding:1px 4px">手动</span>' : '') : '<span class="text-muted">—</span>'}</td>
       ${pnlHtml}
       ${mvHtml}
@@ -13873,7 +14076,7 @@ function renderStocks() {
   let totalCost = 0;
   const valByCur = {};
   const costByCur = {};
-  filteredStocks().forEach(s => {
+  heldList.forEach(s => {
     const q = stockQuotes[s.id];
     const cur = getStockCurrency(s);
     if (q && q.price) {
@@ -13920,6 +14123,25 @@ function renderStocks() {
     <td></td>
   </tr>`;
   html += '</tbody></table>';
+  // ===== 已清仓折叠区（数量为 0 的标的，默认收起；把持仓改回去即可恢复）=====
+  if (closedList.length) {
+    html += '<details class="closed-box"' + (_closedStocksOpen ? ' open' : '') +
+      ' ontoggle="_closedStocksOpen=this.open"><summary>🔒 已清仓 ' + closedList.length +
+      ' 只 · 点开查看或把持仓改回去</summary><div class="closed-body">' +
+      closedList.map(s => {
+        const q = stockQuotes[s.id];
+        const cur = getStockCurrency(s);
+        const nm = (q && q.name) ? q.name : s.name;
+        const sid = s.id;
+        return '<div class="closed-row">' +
+          '<div class="closed-name"><b>' + escapeHtml(nm) + '</b><span class="text-muted">' +
+            escapeHtml(s.code) + (cur !== 'CNY' ? ' · ' + cur : '') + '</span></div>' +
+          '<div class="closed-cur">持仓 <span class="cell-edit" onclick="startStockInlineEdit(&quot;' + sid +
+            '&quot;,&quot;qty&quot;,this)" title="点一下改回持仓">' + (Number(s.quantity) || 0) + '</span></div>' +
+          '<button class="btn btn-ghost btn-sm" onclick="deleteStock(&quot;' + sid + '&quot;)">删除</button>' +
+        '</div>';
+      }).join('') + '</div></details>';
+  }
   wrap.innerHTML = html;
 }
 
@@ -14175,7 +14397,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261202b';
+  window.__BUILD__ = 'build 20261208a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
