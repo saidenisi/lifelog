@@ -2146,6 +2146,20 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .member-name{font-size:14px;font-weight:600;cursor:pointer;color:var(--text);line-height:1.45}
 .member-name:hover{color:var(--primary)}
 .member-name .mem-from{font-size:12px;font-weight:400;color:var(--text-muted)}
+/* ===== 项目详情 · 参与的人：紧凑单行（原为带边框卡片 + 内置 textarea，单个约 90px） ===== */
+.mem-line{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border-light);min-height:28px}
+.mem-line:last-child{border-bottom:none}
+.mem-nm{flex:0 0 auto;max-width:46%;font-size:13px;font-weight:600;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.mem-nm:hover{color:var(--primary)}
+.mem-nm .mem-id{font-weight:400;font-size:11px;color:var(--text-muted);margin-left:3px}
+.mem-note{flex:1;min-width:0;font-size:12px;color:var(--text-secondary);cursor:pointer;line-height:1.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem-note:hover{color:var(--primary)}
+.mem-note.empty{color:var(--text-muted);opacity:.65}
+.mem-note-inp{flex:1;min-width:0;width:auto;height:24px;padding:1px 6px;font-size:12px}
+.mem-x{flex:0 0 auto;width:18px;height:18px;font-size:11px;opacity:.4}
+.mem-line:hover .mem-x{opacity:.9}
 /* 输入框与上方姓名之间的间距（原先由「贡献/作用」标签提供） */
 .member-edit-card .member-contrib,.member-detail-row .member-contrib{margin-top:8px}
 .member-contrib{display:block;width:100%;padding:8px 10px;font-size:13px;line-height:1.6;font-family:inherit;color:var(--text);border:1px solid var(--border);border-radius:8px;box-sizing:border-box;background:var(--surface);resize:none;overflow:hidden;min-height:34px;transition:border-color .15s,box-shadow .15s}
@@ -6035,17 +6049,16 @@ function projectDetailHtml(p) {
   }).filter(Boolean);
   let h = '';
   h += infoRow('状态', p.status);
-  const memberHtml = members.map(m =>
-    `<div class="member-detail-row">
-      <div class="mem-top">
-        <span class="member-name" onclick="openNetDetail('person','${m.per.id}')">${escapeHtml(m.per.name)}${m.per.identity?`<span class="mem-from">（${escapeHtml(m.per.identity)}）</span>`:''}${m.active?'':'<span class="mem-from">（已离开）</span>'}</span>
-        <button class="btn-icon" onclick="removeProjectMember('${m.per.id}')" title="移除成员">✕</button>
-      </div>
-      <textarea class="member-contrib" rows="1" placeholder="如：资金方、介绍资源、对接渠道…" oninput="autoGrowTextarea(this)" onchange="saveMemberContrib('${m.per.id}', this.value)">${escapeHtml(m.note)}</textarea>
-    </div>`
-  ).join('');
+  const memberHtml = members.map(m => {
+    const note = String(m.note || '').trim();
+    return `<div class="mem-line">
+      <span class="mem-nm" onclick="openNetDetail('person','${m.per.id}')" title="查看这位人脉">${escapeHtml(m.per.name)}${m.per.identity?`<span class="mem-id">${escapeHtml(m.per.identity)}</span>`:''}${m.active?'':'<span class="mem-id">已离开</span>'}</span>
+      <span class="mem-note${note ? '' : ' empty'}" data-note="${escapeHtml(note)}" title="${note ? escapeHtml(note) : '点一下加注职责'}" onclick="editMemberNote('${m.per.id}',this)">${note ? escapeHtml(note) : '＋ 加注职责'}</span>
+      <button class="btn-icon mem-x" onclick="removeProjectMember('${m.per.id}')" title="移除成员">✕</button>
+    </div>`;
+  }).join('');
   h += `<div class="net-detail-section"><h4>👥 参与的人（${members.length}）</h4>${memberHtml}
-    <div id="projectMemberAddArea"><button class="btn btn-ghost btn-sm" onclick="showProjectMemberAdd()" style="margin-top:8px">＋ 添加成员</button></div></div>`;
+    <div id="projectMemberAddArea"><button class="btn btn-ghost btn-sm" onclick="showProjectMemberAdd()" style="margin-top:4px;font-size:12px;padding:2px 8px">＋ 添加成员</button></div></div>`;
   h += entriesSectionHtml(p, 'project');
   h += relatedTodosHtml(p);
   if (p.note) h += infoRow('备注', p.note);
@@ -6091,6 +6104,37 @@ function saveMemberContrib(personId, value) {
   delete m.role;
   markPending(p);
   saveProjects();
+}
+// 点「职责」文字就地变输入框：Enter 保存，Esc 取消，失焦保存
+function editMemberNote(personId, el) {
+  if (!el || el.querySelector('input')) return;
+  const oldHtml = el.innerHTML;
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'form-input mem-note-inp';
+  inp.value = el.dataset.note || '';
+  inp.placeholder = '如：资金方、介绍资源、对接渠道…';
+  el.innerHTML = '';
+  el.appendChild(inp);
+  inp.focus();
+  inp.select();
+  let done = false;
+  function finish(save) {
+    if (done) return;
+    done = true;
+    if (!save) { el.innerHTML = oldHtml; return; }
+    const v = String(inp.value || '').trim();
+    saveMemberContrib(personId, v);
+    el.dataset.note = v;
+    el.innerHTML = v ? escapeHtml(v) : '＋ 加注职责';
+    el.classList.toggle('empty', !v);
+    el.title = v || '点一下加注职责';
+  }
+  inp.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', function () { finish(true); });
 }
 function removeProjectMember(personId) {
   const p = netDetailRecord(); if (!p) return;
@@ -14397,7 +14441,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261208a';
+  window.__BUILD__ = 'build 20261208b';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
