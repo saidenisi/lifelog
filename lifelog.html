@@ -2175,6 +2175,15 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .net-info:last-child{border-bottom:none}
 .net-info .k{flex:0 0 52px;color:var(--text-muted)}
 .net-info .v{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+/* 详情：项目「状态」行内下拉（点一下就能改，选完立即保存） */
+.proj-status-wrap{position:relative;display:inline-block;vertical-align:middle}
+.proj-status-wrap::after{content:'▾';position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:10px;line-height:1;color:currentColor;opacity:.65}
+.proj-status-sel{appearance:none;-webkit-appearance:none;-moz-appearance:none;border:1px solid var(--border);background:var(--surface-hover);color:var(--text);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.4;padding:3px 24px 3px 11px;border-radius:999px;cursor:pointer;outline:none;min-height:26px}
+.proj-status-sel:focus{border-color:var(--primary)}
+.proj-status-sel.st-success{background:var(--success-bg);color:var(--success);border-color:transparent}
+.proj-status-sel.st-warning{background:var(--warning-bg);color:var(--warning);border-color:transparent}
+.proj-status-sel.st-info{background:var(--info-bg);color:var(--info);border-color:transparent}
+.proj-status-sel.st-muted{background:var(--border-light);color:var(--text-muted);border-color:transparent}
 /* 详情：人脉里「参与的项目」行 */
 .proj-link-row{background:var(--surface-hover);border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
 .proj-link-row:hover{border-color:var(--border)}
@@ -2239,6 +2248,8 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
   #netProjectModal .modal{max-width:100%;height:94vh;max-height:94vh;border-radius:14px}
   #netDetailModal .modal .modal-body,
   #netProjectModal .modal .modal-body{padding:16px}
+  /* 手机上把状态下拉做成够大的点击目标（≥32px） */
+  .proj-status-sel{min-height:32px;padding:5px 26px 5px 12px;font-size:13px}
 }
 .nt-flow{display:flex;flex-direction:column}
 .nt-item{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:0.5px solid var(--border-light);font-size:13px;line-height:1.55}
@@ -6042,13 +6053,36 @@ function gotoProjectDetailFromEdit() {
   openNetDetail('project', id);
 }
 
+// 项目状态 → 颜色类（与卡片徽章同一套语义：进行中绿 / 已暂停黄 / 筹备中蓝 / 已完成·已搁置灰）
+function _projStatusCls(s) {
+  if (s === '进行中') return 'st-success';
+  if (s === '已暂停') return 'st-warning';
+  if (s === '筹备中') return 'st-info';
+  return 'st-muted';   // 已完成 / 已搁置 / 未填
+}
+// 详情页「状态」下拉：选完立即写入本地 + 标记待推送 + 列表重新归位（不整页重渲染，避免打断正在编辑的进展）
+function setProjectStatusInline(status, el) {
+  if (_netDetailKind !== 'project') return;
+  const p = netDetailRecord();
+  if (!p || NET_STATUSES.indexOf(status) < 0) return;
+  if (p.status === status) return;
+  p.status = status;
+  markPending(p);
+  saveProjects();
+  if (el) el.className = 'proj-status-sel ' + _projStatusCls(status);
+  renderNetProjects();
+  toast('状态已改为「' + status + '」');
+}
+
 function projectDetailHtml(p) {
   const members = (p.members||[]).map(m => {
     const per = personsData.find(x=>x.id===m.personId);
     return per ? {per, active: m.active !== false, note: m.note||''} : null;
   }).filter(Boolean);
   let h = '';
-  h += infoRow('状态', p.status);
+  // 状态：就在详情页改（原生 select，手机上走系统选择器，选完立即保存并同步）
+  const stOpts = NET_STATUSES.map(s => `<option value="${s}"${s===(p.status||'进行中')?' selected':''}>${s}</option>`).join('');
+  h += `<div class="net-info"><span class="k">状态</span><span class="v"><span class="proj-status-wrap"><select class="proj-status-sel ${_projStatusCls(p.status)}" onchange="setProjectStatusInline(this.value,this)" title="点一下改状态，选完立即保存">${stOpts}</select></span></span></div>`;
   const memberHtml = members.map(m => {
     const note = String(m.note || '').trim();
     return `<div class="mem-line">
@@ -14441,7 +14475,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261208b';
+  window.__BUILD__ = 'build 20261208c';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
