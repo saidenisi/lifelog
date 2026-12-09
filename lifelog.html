@@ -4177,7 +4177,7 @@ let _pullErrors = 0; // 记录最近一次拉取失败条数，供实时订阅�
 
 // 原生 fetch 直接调 Supabase REST API，不依赖 supabase-js SDK（SDK 从外部 CDN 加载，
 // 手机端若 CDN 加载失败会导致整个同步瘫痪、一直用本地旧缓存）。
-function supabaseFetch(method, path, body) {
+function supabaseFetch(method, path, body, signal) {
   var headers = {
     'apikey': SUPABASE_KEY,
     'Authorization': 'Bearer ' + SUPABASE_KEY,
@@ -4191,20 +4191,31 @@ function supabaseFetch(method, path, body) {
   // cache: 'no-store' 防止浏览器缓存旧数据（不能用 ?_cb= 之类的额外查询参数，
   // PostgREST 对未知参数会返回 400，导致拉取全部失败）
   var opt = { method: method, headers: headers, cache: 'no-store' };
+  // 超时后必须真正中断底层请求：只靠 Promise.race 丢弃结果的话，僵尸连接会一直占着
+  // 这条 HTTP/2 连接的并发额度，后面的请求排在它们后面，越等越慢（表现为「卡在拉取」）。
+  if (signal) opt.signal = signal;
   if (body != null) opt.body = JSON.stringify(body);
   return fetch(SUPABASE_URL + path, opt);
 }
 
 // 网络抖动自愈：国内直连 Supabase（走 Cloudflare）偶发 TLS 中断 / 连接被重置，
 // 单次请求失败并不代表云端异常。之前 17 个集合并发拉取、每个只给 8 秒且零重试，
-// 一次抖动就整屏「拉取失败(n)」。这里改成「每次尝试独立 6 秒超时 + 退避重试」，
+// 一次抖动就整屏「拉取失败(n)」。这里改成「每次尝试独立超时 + 退避重试」，
 // 最多试 3 次（0.3s / 0.9s 退避），成功率从 ~88% 提到 ~99.8%。
 // 只重试网络层失败（fetch reject / 超时）；HTTP 4xx/5xx 属于业务错误，直接交回调用方。
-function supabaseFetchRetry(method, path, body, tries) {
+// deadline（毫秒时间戳，可选）：全局截止时间，到点立刻放弃，绝不无限等下去 ——
+// 否则「每次 6 秒 × 3 次 × 5 批」最坏能把首屏拉取拖到近两分钟，用户只会看到「卡在拉取」。
+function supabaseFetchRetry(method, path, body, tries, deadline) {
   var max = tries || 3;
+  var ATTEMPT_MS = 5000;
   function attempt(n) {
-    return withTimeout(supabaseFetch(method, path, body), 6000).catch(function(err) {
+    var left = deadline ? (deadline - Date.now()) : ATTEMPT_MS;
+    var ms = Math.max(1200, Math.min(ATTEMPT_MS, left));
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    return withTimeout(supabaseFetch(method, path, body, ctrl ? ctrl.signal : null), ms).catch(function(err) {
+      if (ctrl) { try { ctrl.abort(); } catch(e) {} }
       if (n + 1 >= max) throw err;
+      if (deadline && Date.now() >= deadline) throw err;
       return new Promise(function(res) { setTimeout(res, n === 0 ? 300 : 900); })
         .then(function() { return attempt(n + 1); });
     });
@@ -4280,8 +4291,42 @@ var __RESCUE_MODE__ = (function(){ try { return /[?&]rescue=1\b/.test(location.s
 // 强制以云端为准（URL 带 ?resync=stock 或 ?resync=stock,todos）：把这几个集合的本地数据
 // 改名备份后清空，随后正常拉取会用云端数据重建本地 —— 用于「某台设备带着旧数据反复覆盖云端」。
 // 只影响参数点名的集合，其余集合完全不动；旧本地数据会以 lifelog_<key>_backup_<时间> 保留。
+var _pullInFlight = false;
+var _pullRetryTimer = null;
+var _pullFailStreak = 0;
+
+// 没拉完（超预算 / 有失败）时，别等 5 分钟后的定时任务：8 秒后自己补一轮，
+// 连续失败则退避（8s → 16s → 32s → 60s 封顶），成功一次就归零。
+function schedulePullRetry() {
+  if (__RESCUE_MODE__ || _pullRetryTimer) return;
+  var delay = Math.min(8000 * Math.pow(2, _pullFailStreak), 60000);
+  _pullRetryTimer = setTimeout(function() {
+    _pullRetryTimer = null;
+    pullAllFromCloud();
+  }, delay);
+}
+
 async function pullAllFromCloud() {
   if (__RESCUE_MODE__) { setSyncStatus('抢救模式（仅本地，未联网）', 'online'); return; }
+  // 防重入：定时拉取（5 分钟）与切回页面拉取可能撞在一起，两轮同时跑会互相抢连接、
+  // 让本来慢的链路更慢（看起来就是「一直转圈」）。
+  if (_pullInFlight) return;
+  _pullInFlight = true;
+  try {
+    await _pullAllFromCloudInner();
+  } finally {
+    _pullInFlight = false;
+  }
+}
+
+async function _pullAllFromCloudInner() {
+  // 整轮拉取的总预算：到点就收手，没拉完的留给后台补拉。
+  // 只加重试不设上限的后果（2026-12-09 实际踩到）：网络差时「每次 5 秒 × 3 次 × 5 批」最坏近两分钟，
+  // 界面只有一句「拉取中...」，用户看到的就是卡住。所以：预算内尽量拉、超了就先显示本地数据。
+  var PULL_START = Date.now();
+  var PULL_BUDGET = 20000;
+  var pullDeadline = PULL_START + PULL_BUDGET;
+  var metaDeadline = PULL_START + 8000;
   setSyncStatus('拉取中...', 'syncing');
   var changed = false;
   var errors = 0;
@@ -4292,7 +4337,7 @@ async function pullAllFromCloud() {
   var cloudMeta = {};  // id -> updated_at
   var metaFailed = false;
   try {
-    var metaArr = await supabaseFetchRetry('GET', '/rest/v1/lifelog_data?select=id,updated_at')
+    var metaArr = await supabaseFetchRetry('GET', '/rest/v1/lifelog_data?select=id,updated_at', null, 3, metaDeadline)
       .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     (metaArr || []).forEach(function(row) { if (row && row.id) cloudMeta[row.id] = row.updated_at; });
   } catch(e) {
@@ -4325,15 +4370,22 @@ async function pullAllFromCloud() {
   // 单发 0%），而任一个失败就会把整轮判成「拉取失败(n)」。小批 + 批内重试，稳定得多。
   var settled = [];
   var PULL_BATCH_SIZE = 4;
+  var truncated = false;
   for (var bi = 0; bi < keysToPull.length; bi += PULL_BATCH_SIZE) {
+    // 超预算就停手：已拉到的照常合并显示，没拉到的下一轮（或后台补拉）继续，绝不干等
+    if (bi > 0 && Date.now() >= pullDeadline) { truncated = true; break; }
     var batchKeys = keysToPull.slice(bi, bi + PULL_BATCH_SIZE);
+    if (keysToPull.length > PULL_BATCH_SIZE) {
+      setSyncStatus('拉取中 ' + bi + '/' + keysToPull.length, 'syncing');
+    }
     var batchSettled = await Promise.allSettled(batchKeys.map(function(key) {
-      return supabaseFetchRetry('GET', '/rest/v1/lifelog_data?id=eq.' + encodeURIComponent(key) + '&select=id,data')
+      return supabaseFetchRetry('GET', '/rest/v1/lifelog_data?id=eq.' + encodeURIComponent(key) + '&select=id,data', null, 3, pullDeadline)
         .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function(arr) { return { data: (arr && arr.length) ? arr[0] : null, error: null }; });
     }));
     settled = settled.concat(Array.prototype.slice.call(batchSettled));
   }
+  if (settled.length < keysToPull.length) truncated = true;
 
   settled.forEach(function(r, i) {
     var key = keysToPull[i];
@@ -4401,9 +4453,15 @@ async function pullAllFromCloud() {
   if (!metaFailed) setSyncMeta(localMeta);
 
   _pullErrors = errors;
-  if (!errors) markSynced();     // 记录上次成功同步（供「系统状态」显示）
+  if (!errors) { markSynced(); _pullFailStreak = 0; }     // 记录上次成功同步（供「系统状态」显示）
   if (errors) {
+    _pullFailStreak++;
     setSyncStatus('拉取失败('+errors+') ⚠️', 'error');
+    schedulePullRetry();      // 自动补拉，不用等到 5 分钟后，更不用用户手动刷新
+  } else if (truncated) {
+    // 超预算但没报错：没拉到的集合保持本地数据、下一轮继续，界面不用摆出「失败」的样子
+    setSyncStatus('在线（' + settled.length + '/' + keysToPull.length + ' 项待补）', 'online');
+    schedulePullRetry();
   } else if (changed) {
     setSyncStatus('已同步 ✅', 'synced');
     // Re-render current page
@@ -14518,7 +14576,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261209a';
+  window.__BUILD__ = 'build 20261209b';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
