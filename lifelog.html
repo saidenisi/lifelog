@@ -2174,6 +2174,54 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .net-match-item:last-child{border-bottom:none}
 .net-score{flex-shrink:0;font-size:11px;color:var(--primary);font-weight:600;margin-left:6px}
 .net-empty{color:var(--text-muted);font-size:12px;padding:4px 0}
+/* ===== 往来（见面频次）：紧凑列表，一人 34px，展开记录每条 26px ===== */
+.meet-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--text-muted)}
+.meet-sort-btn{font-size:12px;padding:3px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit}
+.meet-sort-btn.on{border-color:var(--primary);color:var(--primary);background:var(--primary-bg)}
+.meet-tbl{border:1px solid var(--border-light);border-radius:10px;overflow:hidden}
+.meet-hd{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;background:var(--surface-hover);font-size:11px;color:var(--text-muted);font-weight:500}
+.meet-row{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-top:0.5px solid var(--border-light);font-size:13px}
+.meet-row:hover{background:var(--surface-hover)}
+.meet-nm{min-width:52px;max-width:92px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.meet-plan{min-width:72px;font-size:12px;color:var(--text-muted);cursor:pointer;white-space:nowrap}
+.meet-plan.none{opacity:.55}
+.meet-stat{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meet-stat.danger{color:var(--danger)}
+.meet-stat.warn{color:var(--warning)}
+.meet-stat.ok{color:var(--text-muted)}
+.meet-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--border)}
+.meet-dot.danger{background:var(--danger)}
+.meet-dot.warn{background:var(--warning)}
+.meet-dot.ok{background:var(--success)}
+.meet-add-btn{flex:0 0 auto;font-size:11px;line-height:1;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit}
+.meet-add-btn:hover{border-color:var(--primary);color:var(--primary)}
+.meet-sub{padding:2px 0 6px 12px;border-left:2px solid var(--border-light);margin:0 0 4px 8px}
+.meet-rec{display:flex;align-items:center;gap:7px;height:26px;font-size:12px}
+.meet-rec .d{min-width:40px;color:var(--text-muted);font-size:11px;white-space:nowrap}
+.meet-rec .d.plan{color:var(--warning)}
+.meet-rec .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meet-rec .t.plan{color:var(--text-muted)}
+.meet-rec .pj{flex:0 0 auto;font-size:10px;padding:1px 5px;border-radius:4px;background:var(--info-bg);color:var(--info);max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meet-rdot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--primary)}
+.meet-rdot.pending{background:transparent;border:1.5px solid var(--border)}
+.meet-x{flex:0 0 auto;font-size:11px;line-height:1;padding:0 4px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;opacity:.45}
+.meet-x:hover{opacity:1;color:var(--danger)}
+.meet-rec-edit{display:flex;align-items:center;gap:6px;height:auto;padding:5px 0;flex-wrap:wrap}
+.meet-rec-edit input[type=text]{flex:1;min-width:120px;font-size:12px;padding:4px 7px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-family:inherit}
+.meet-rec-edit input[type=date]{font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-family:inherit}
+.meet-rec-edit button{font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit}
+/* 记一次面板 */
+#meetModal .modal{max-width:440px}
+.meet-form-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.meet-form-row label{flex:0 0 46px;font-size:12px;color:var(--text-muted)}
+.meet-form-row .form-input,.meet-form-row .form-select{flex:1;min-width:0;font-size:13px;padding:6px 9px}
+.meet-quick{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px 54px}
+.meet-quick button{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit}
+.meet-quick button:hover{border-color:var(--primary);color:var(--primary)}
+/* 分组 chips */
+.grp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.grp-chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer;user-select:none}
+.grp-chip.on{border-color:var(--primary);background:var(--primary-bg);color:var(--primary);font-weight:500}
 .member-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
 .member-row select,.member-row input{flex:1;min-width:0}
 .net-follow{display:flex;gap:6px;align-items:center;margin-bottom:4px;font-size:13px}
@@ -2898,7 +2946,18 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       <div class="health-tabs">
         <div class="health-tab active" data-net-tab="project" onclick="switchNetTab('project')">📁 项目</div>
         <div class="health-tab" data-net-tab="person" onclick="switchNetTab('person')">👤 人脉</div>
+        <div class="health-tab" data-net-tab="meet" onclick="switchNetTab('meet')">🧭 往来</div>
         <div class="health-tab" data-net-tab="memo" onclick="switchNetTab('memo')">📝 记事本</div>
+      </div>
+
+      <div class="net-pane" id="netMeetPane">
+        <div class="meet-bar">
+          <button class="meet-sort-btn" id="meetSortBtn" onclick="toggleMeetSort()">按超期 ▾</button>
+          <button class="meet-sort-btn" id="meetAllBtn" onclick="toggleMeetShowAll()">显示全部</button>
+          <span id="meetCount" style="margin-left:auto"></span>
+        </div>
+        <div class="grp-chips" id="meetGroupChips" style="margin-bottom:8px"></div>
+        <div id="meetList"></div>
       </div>
 
       <div class="net-pane active" id="netProjectPane">
@@ -3012,6 +3071,14 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
       <div class="form-group">
+        <label class="form-label">分组（可多选，用于筛选与统计）</label>
+        <div class="grp-chips" id="netPersonGroupChips"></div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input type="text" class="form-input" id="netPersonGroupNew" placeholder="新建分组，如 事务所 / 家人" autocomplete="off" style="flex:1;font-size:13px;padding:6px 9px" onkeydown="if(event.key==='Enter'){event.preventDefault();addPersonGroupInline();}">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addPersonGroupInline()">添加</button>
+        </div>
+      </div>
+      <div class="form-group">
         <label class="form-label">参与的项目（勾选后填写项目备注）</label>
         <div id="netPersonProjects" class="net-check-list"></div>
       </div>
@@ -3083,6 +3150,81 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('memoModal')">取消</button>
       <button class="btn btn-primary" onclick="saveMemo()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 往来：记一次 Modal -->
+<div class="modal-overlay" id="meetModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="meetModalTitle">记一次见面</div>
+      <button class="btn-icon" onclick="closeModal('meetModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="meetPersonId">
+      <input type="hidden" id="meetRecId">
+      <div class="meet-form-row">
+        <label>日期</label>
+        <input type="date" class="form-input" id="meetDate">
+      </div>
+      <div class="meet-quick">
+        <button type="button" onclick="setMeetDate(0)">今天</button>
+        <button type="button" onclick="setMeetDate(-1)">昨天</button>
+        <button type="button" onclick="setMeetDate(-2)">前天</button>
+      </div>
+      <div class="meet-form-row">
+        <label>项目</label>
+        <select class="form-select" id="meetProject"><option value="">无（非工作）</option></select>
+      </div>
+      <div class="meet-form-row">
+        <label>事项</label>
+        <input type="text" class="form-input" id="meetText" placeholder="聊了什么 / 要做什么" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div style="margin-left:54px;font-size:12px;color:var(--text-muted)">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="meetTodo"> 记为待办（还没发生 → 生成待办，勾完成才算见过）
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('meetModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveMeetRecord()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 往来：编辑计划频率 Modal -->
+<div class="modal-overlay" id="meetPlanModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title" id="meetPlanTitle">计划见面频率</div>
+      <button class="btn-icon" onclick="closeModal('meetPlanModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="meetPlanPersonId">
+      <div class="meet-form-row">
+        <label>周期</label>
+        <input type="number" class="form-input" id="meetPlanDays" min="1" step="1" placeholder="360" style="max-width:90px">
+        <span style="font-size:12px;color:var(--text-muted)">天内</span>
+        <input type="number" class="form-input" id="meetPlanTimes" min="1" step="1" placeholder="12" style="max-width:90px">
+        <span style="font-size:12px;color:var(--text-muted)">次</span>
+      </div>
+      <div class="meet-quick" style="margin-left:0">
+        <button type="button" onclick="quickMeetPlan(360,12)">一年 12 次</button>
+        <button type="button" onclick="quickMeetPlan(360,6)">一年 6 次</button>
+        <button type="button" onclick="quickMeetPlan(90,3)">90 天 3 次</button>
+        <button type="button" onclick="quickMeetPlan(30,1)">30 天 1 次</button>
+        <button type="button" onclick="quickMeetPlan(7,3)">7 天 3 次</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);line-height:1.6">
+        折算：360 天 12 次 = 约 30 天一次。留空＝不设计划（不标红、不参与超期排序）。
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="clearMeetPlan()">清除计划</button>
+      <button class="btn btn-ghost" onclick="closeModal('meetPlanModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveMeetPlan()">保存</button>
     </div>
   </div>
 </div>
@@ -4964,13 +5106,14 @@ function renderNetwork() {
 function switchNetTab(tab) {
   netTab = tab;
   document.querySelectorAll('[data-net-tab]').forEach(t => t.classList.toggle('active', t.dataset.netTab === tab));
-  const map = {project:'netProjectPane', person:'netPersonPane', memo:'netMemoPane'};
+  const map = {project:'netProjectPane', person:'netPersonPane', meet:'netMeetPane', memo:'netMemoPane'};
   Object.keys(map).forEach(k => {
     const pane = document.getElementById(map[k]);
     if (pane) pane.classList.toggle('active', k === tab);
   });
   if (tab === 'project') renderNetProjects();
   else if (tab === 'person') renderNetPersons();
+  else if (tab === 'meet') renderMeet();
   else renderMemos();
 }
 function netEmptyHtml(icon, text, onclick) {
@@ -5098,7 +5241,12 @@ function renderNetGroupFilters() {
 function setNetGroupFilter(g) { netGroupFilter = g; renderNetGroupFilters(); renderNetPersons(); }
 function renderNetPersons() {
   const list = document.getElementById('netPersonList');
-  const items = personsData.filter(p => !p._deleted).sort((a,b) => {
+  if (!list) return;
+  let items = personsData.filter(p => !p._deleted);
+  if (netGroupFilter && netGroupFilter !== 'all') {
+    items = items.filter(p => (p.groups||[]).indexOf(netGroupFilter) >= 0);
+  }
+  items.sort((a,b) => {
     const pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
     if (pa !== pb) return pb - pa; // 置顶的在前
     return (b.updatedAt||'').localeCompare(a.updatedAt||'');
@@ -5127,6 +5275,7 @@ function personCardHtml(p) {
       <span style="flex:1"></span>
       ${due>0?`<span class="badge badge-danger">🔔 ${due}</span>`:''}
       <button class="pin-btn${p.pinned?' pinned':''}" onclick="togglePinPerson('${p.id}')" title="${p.pinned?'取消置顶':'置顶'}">📌</button>
+      <button class="meet-add-btn" onclick="event.stopPropagation();openMeetModal('${p.id}')" title="记一次往来">记</button>
       <button class="btn-icon" onclick="openNetPerson('${p.id}')" title="编辑">✏️</button>
     </div>
     ${projHtml ? `<div class="person-proj-list">${projHtml}</div>` : '<div class="net-empty" style="padding:4px 0">暂无参与项目</div>'}
@@ -5141,6 +5290,359 @@ function togglePinPerson(id) {
   savePersons();
   renderNetPersons();
   toast(p.pinned ? '已置顶' : '已取消置顶');
+}
+
+// ============================================================
+// 往来（见面频次）
+// 设计口径（2026-12-12 与用户逐条确认，改前先读）：
+//   ① 记录就是 memos：personId + 可选 projectId + done（false=计划中，true/未填=已发生）
+//      —— 不新建集合。填了 projectId 就自动出现在该项目进展流；没填就只进往来 + 待办。
+//   ② 只统计「已发生」的线下见面。计划中一律不算。
+//   ③ 实际周期 =（今天 − 首次见面）÷ 见面次数；≤ 计划周期 = 达标，等于也算达标。
+//   ④ 计划周期 = planDays ÷ planTimes（一年 12 次 = 360÷12 = 30 天一次）。
+//   ⑤ 颜色：距上次 ÷ 计划周期 ≤1 绿、1~1.5 橙、>1.5 红；一次没见过红；没设计划灰。
+//   ⑥ 待办单向：内容不回流；但待办勾完成 → 往来该条转「已发生」，日期改成实际完成那天。
+// ============================================================
+let meetSortMode = 'overdue';   // 'overdue' 按超期 | 'recent' 按最近往来
+let meetShowAll = false;
+let _meetExpanded = '';         // 当前展开的记录列表属于哪个 personId
+let _meetRecId = '';            // 记一次弹窗当前编辑的记录（预留，暂未启用）
+let _meetPersonId = '';
+
+// ⚠️ 不要叫 dayDiff：文件后面已有一个同名函数（待办用，返回 a-b），函数声明提升会覆盖本函数。
+// 这里语义是「b 比 a 晚几天」（today 比 first 晚多少天），必须正数。
+function meetDaysApart(a, b) {
+  if (!a || !b) return null;
+  const ta = Date.parse(a + 'T00:00:00Z'), tb = Date.parse(b + 'T00:00:00Z');
+  if (isNaN(ta) || isNaN(tb)) return null;
+  return Math.round((tb - ta) / 86400000);
+}
+// 某人所有「已发生」的见面记录（按日期升序）
+function meetRecordsOf(personId) {
+  return memosData.filter(m => !m._deleted && m.personId === personId && _memoDone(m) && m.date)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+// 某人所有记录（含计划中），按日期倒序，供展开列表用
+function meetAllRecordsOf(personId) {
+  return memosData.filter(m => !m._deleted && m.personId === personId)
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+function personMeetPlan(person) {
+  const days = Number(person && person.planDays), times = Number(person && person.planTimes);
+  if (!days || !times || days <= 0 || times <= 0) return null;
+  return { days: days, times: times, period: days / times };
+}
+function personMeetStats(person) {
+  const recs = meetRecordsOf(person.id);
+  const count = recs.length;
+  const today = todayStr();
+  const plan = personMeetPlan(person);
+  const out = { count: count, first: null, last: null, sinceFirst: null, sinceLast: null,
+    avg: null, ratio: null, level: 'none', plan: plan };
+  if (!count) { out.level = plan ? 'danger' : 'none'; return out; }
+  out.first = recs[0].date;
+  out.last = recs[count - 1].date;
+  out.sinceFirst = meetDaysApart(out.first, today);
+  out.sinceLast = meetDaysApart(out.last, today);
+  out.avg = out.sinceFirst / count;   // 用户口径：累计天数 ÷ 见面次数
+  if (!plan) { out.level = 'none'; return out; }
+  out.ratio = out.sinceLast / plan.period;
+  if (out.avg > plan.period || out.ratio > 1.5) out.level = 'danger';
+  else if (out.ratio > 1) out.level = 'warn';
+  else out.level = 'ok';
+  return out;
+}
+function meetStatText(s) {
+  if (!s.count) return '还没见过';
+  const parts = [];
+  if (s.count === 1) parts.push('见过 1 次');
+  else parts.push('约 ' + Math.round(s.avg) + ' 天 1 次');
+  if (s.sinceLast === 0) parts.push('今天');
+  else if (s.sinceLast > 0) parts.push(s.sinceLast + ' 天前');
+  return parts.join(' · ');
+}
+function meetPlanText(person) {
+  const p = personMeetPlan(person);
+  if (!p) return '未设';
+  const per = Math.round(p.period * 10) / 10;
+  return p.times + ' 次 / ' + p.days + ' 天';
+}
+// 往来页该显示哪些人
+function meetPersons() {
+  const alive = personsData.filter(p => !p._deleted);
+  const filtered = (netGroupFilter && netGroupFilter !== 'all')
+    ? alive.filter(p => (p.groups || []).indexOf(netGroupFilter) >= 0)
+    : alive;
+  const list = meetShowAll ? filtered : filtered.filter(p => {
+    if (personMeetPlan(p)) return true;
+    return meetAllRecordsOf(p.id).length > 0;
+  });
+  return list;
+}
+function toggleMeetSort() {
+  meetSortMode = meetSortMode === 'overdue' ? 'recent' : 'overdue';
+  renderMeet();
+}
+function toggleMeetShowAll() {
+  meetShowAll = !meetShowAll;
+  renderMeet();
+}
+function renderMeet() {
+  const box = document.getElementById('meetList');
+  if (!box) return;
+  const sortBtn = document.getElementById('meetSortBtn');
+  if (sortBtn) {
+    sortBtn.textContent = meetSortMode === 'overdue' ? '按超期 ▾' : '按最近往来 ▾';
+    sortBtn.classList.toggle('on', meetSortMode === 'overdue');
+  }
+  const allBtn = document.getElementById('meetAllBtn');
+  if (allBtn) allBtn.classList.toggle('on', meetShowAll);
+  // 分组 chips 也放到往来页，便于按圈层看
+  const gwrap = document.getElementById('meetGroupChips');
+  if (gwrap) {
+    const gs = collectNetGroups();
+    gwrap.innerHTML = `<span class="grp-chip ${netGroupFilter==='all'?'on':''}" onclick="setNetGroupFilter('all');renderMeet()">全部</span>` +
+      gs.map(g => `<span class="grp-chip ${netGroupFilter===g?'on':''}" onclick="setNetGroupFilter('${escapeHtml(g).replace(/'/g,"\\'")}');renderMeet()">${escapeHtml(g)}</span>`).join('');
+  }
+  let list = meetPersons().map(p => ({ p: p, s: personMeetStats(p) }));
+  const rank = { danger: 0, warn: 1, ok: 2, none: 3 };
+  if (meetSortMode === 'overdue') {
+    list.sort((a, b) => {
+      const ra = rank[a.s.level], rb = rank[b.s.level];
+      if (ra !== rb) return ra - rb;
+      const qa = (a.s.count === 0 && a.s.plan) ? 9999 : (a.s.ratio === null ? -1 : a.s.ratio);
+      const qb = (b.s.count === 0 && b.s.plan) ? 9999 : (b.s.ratio === null ? -1 : b.s.ratio);
+      if (qb !== qa) return qb - qa;
+      return a.p.name.localeCompare(b.p.name);
+    });
+  } else {
+    list.sort((a, b) => String(b.s.last || '').localeCompare(String(a.s.last || '')) || a.p.name.localeCompare(b.p.name));
+  }
+  const cnt = document.getElementById('meetCount');
+  if (cnt) cnt.textContent = list.length + ' 人';
+  if (!list.length) {
+    box.innerHTML = '<div class="empty-state"><div class="empty-icon">🧭</div><p>还没有往来记录。点行尾「记」录一次，或去「👤 人脉」新建人。</p></div>';
+    return;
+  }
+  let h = '<div class="meet-tbl"><div class="meet-hd"><span class="meet-nm">姓名</span><span class="meet-plan">计划</span><span class="meet-stat">实际 · 上次</span><span style="flex:0 0 7px"></span><span style="flex:0 0 34px;text-align:right">记</span></div>';
+  list.forEach(function (it) {
+    const p = it.p, s = it.s;
+    const lv = s.level;
+    h += `<div class="meet-row">`;
+    h += `<span class="meet-nm" onclick="toggleMeetExpand('${p.id}')" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>`;
+    h += `<span class="meet-plan ${s.plan?'':'none'}" onclick="openMeetPlan('${p.id}')" title="点一下改计划">${meetPlanText(p)}</span>`;
+    h += `<span class="meet-stat ${lv==='danger'?'danger':lv==='warn'?'warn':'ok'}" onclick="toggleMeetExpand('${p.id}')">${meetStatText(s)}</span>`;
+    h += `<span class="meet-dot ${lv==='none'?'':lv}"></span>`;
+    h += `<button class="meet-add-btn" onclick="openMeetModal('${p.id}')" title="记一次见面">记</button>`;
+    h += `</div>`;
+    if (_meetExpanded === p.id) {
+      const recs = meetAllRecordsOf(p.id);
+      h += '<div class="meet-sub">';
+      if (!recs.length) h += '<div class="meet-rec"><span class="t" style="color:var(--text-muted)">还没有记录</span></div>';
+      recs.forEach(function (m) {
+        const isPlan = !_memoDone(m);
+        const pj = m.projectId ? projectsData.find(x => x.id === m.projectId) : null;
+        h += `<div class="meet-rec">
+          <span class="d ${isPlan?'plan':''}">${escapeHtml(m.date || '')}</span>
+          <span class="t ${isPlan?'plan':''}" onclick="editMeetRec('${m.id}')" title="点一下改">${escapeHtml(m.content || '')}</span>
+          ${pj ? `<span class="pj" title="属于项目：${escapeHtml(pj.name)}">${escapeHtml(pj.name)}</span>` : ''}
+          <span class="meet-rdot ${isPlan?'pending':''}"></span>
+          <button class="meet-x" onclick="deleteMeetRec('${m.id}')" title="删除">✕</button>
+        </div>`;
+        if (_meetEditId === m.id) {
+          h += `<div class="meet-rec-edit">
+            <input type="date" id="meetEditDate" value="${escapeHtml(m.date||'')}">
+            <input type="text" id="meetEditText" value="${escapeHtml(m.content||'')}" autocomplete="off" placeholder="事项">
+            <button onclick="saveMeetRecEdit('${m.id}')">保存</button>
+            <button onclick="cancelMeetRecEdit()">取消</button>
+          </div>`;
+        }
+      });
+      h += '</div>';
+    }
+  });
+  h += '</div>';
+  box.innerHTML = h;
+}
+function toggleMeetExpand(personId) {
+  _meetExpanded = (_meetExpanded === personId) ? '' : personId;
+  _meetEditId = '';
+  renderMeet();
+}
+
+// ---- 记一次 ----
+function openMeetModal(personId, recId) {
+  const p = personsData.find(x => x.id === personId);
+  if (!p) return;
+  _meetRecId = recId || '';
+  _meetPersonId = personId;
+  document.getElementById('meetPersonId').value = personId;
+  document.getElementById('meetRecId').value = '';
+  document.getElementById('meetModalTitle').textContent = '记一次 · ' + p.name;
+  document.getElementById('meetDate').value = todayStr();
+  document.getElementById('meetText').value = '';
+  document.getElementById('meetTodo').checked = false;
+  // 项目下拉：默认「无」—— 绝不预填，否则私事会误挂到项目上
+  const sel = document.getElementById('meetProject');
+  const projs = projectsData.filter(x => !x._deleted).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  sel.innerHTML = '<option value="">无（非工作）</option>' +
+    projs.map(x => `<option value="${x.id}">${escapeHtml(x.name)}</option>`).join('');
+  sel.value = '';
+  document.getElementById('meetModal').classList.add('active');
+  setTimeout(function () { const t = document.getElementById('meetText'); if (t) t.focus(); }, 120);
+}
+function setMeetDate(offset) {
+  const el = document.getElementById('meetDate');
+  if (el) el.value = shiftDate(todayStr(), offset);
+}
+function saveMeetRecord() {
+  const pid = document.getElementById('meetPersonId').value;
+  const p = personsData.find(x => x.id === pid);
+  if (!p) return;
+  const date = document.getElementById('meetDate').value || todayStr();
+  const content = (document.getElementById('meetText').value || '').trim();
+  if (!content) { toast('请填写事项'); document.getElementById('meetText').focus(); return; }
+  const projectId = document.getElementById('meetProject').value || '';
+  const asTodo = document.getElementById('meetTodo').checked;
+  const now = new Date().toISOString();
+  const m = {
+    id: uid(), content: content, date: date, done: !asTodo,
+    personId: pid, createdAt: now, updatedAt: now, _deleted: false, _pendingPush: true
+  };
+  if (projectId) m.projectId = projectId;
+  memosData.push(m);
+  saveMemos();
+  if (asTodo) pushMeetToTodo(m, p);
+  closeModal('meetModal');
+  _meetExpanded = pid;
+  renderMeet();
+  if (typeof renderMemos === 'function') renderMemos();
+  if (projectId && typeof renderNetProjects === 'function') renderNetProjects();
+  toast(asTodo ? '已记为计划，并生成待办' : '已记一次见面');
+}
+// ---- 展开区：编辑 / 删除 ----
+let _meetEditId = '';
+function editMeetRec(memoId) {
+  _meetEditId = ( _meetEditId === memoId ) ? '' : memoId;
+  renderMeet();
+}
+function cancelMeetRecEdit() { _meetEditId = ''; renderMeet(); }
+function saveMeetRecEdit(memoId) {
+  const m = memosData.find(x => x.id === memoId);
+  if (!m) return;
+  const dEl = document.getElementById('meetEditDate');
+  const tEl = document.getElementById('meetEditText');
+  const text = (tEl && tEl.value || '').trim();
+  if (!text) { toast('事项不能为空'); return; }
+  m.content = text;
+  if (dEl && dEl.value) m.date = dEl.value;
+  m.updatedAt = new Date().toISOString();
+  m._pendingPush = true;
+  saveMemos();
+  _meetEditId = '';
+  renderMeet();
+  if (typeof renderMemos === 'function') renderMemos();
+  toast('已保存');
+}
+// 删往来记录：未完成的待办一起删；已完成的待办保留、只断开关联
+function deleteMeetRec(memoId) {
+  const m = memosData.find(x => x.id === memoId);
+  if (!m) return;
+  if (!confirm('删除这条往来记录？')) return;
+  const now = new Date().toISOString();
+  m._deleted = true; m.updatedAt = now; m._pendingPush = true;
+  saveMemos();
+  let removed = 0, kept = 0;
+  todosData.forEach(function (t) {
+    if (t._deleted || !t.ref || t.ref.kind !== 'meet' || t.ref.itemId !== memoId) return;
+    if (t.done) { t.ref = { kind: 'meet', recId: t.ref.recId, itemId: '', orphan: true }; kept++; }
+    else { t._deleted = true; t.updatedAt = now; t._pendingPush = true; removed++; }
+  });
+  if (removed || kept) { saveTodos(); if (typeof renderTodos === 'function') renderTodos(); }
+  renderMeet();
+  if (typeof renderMemos === 'function') renderMemos();
+  toast(removed ? ('已删除（连带 ' + removed + ' 条待办）') : '已删除');
+}
+
+// ---- 往来 → 待办（单向内容，勾完成才回流状态） ----
+function meetTodoContent(m, person) {
+  let s = (person ? person.name : '') + '：' + (m.content || '');
+  if (m.projectId) {
+    const pj = projectsData.find(x => x.id === m.projectId);
+    if (pj) s = (person ? person.name : '') + '（' + pj.name + '）：' + (m.content || '');
+  }
+  return s;
+}
+function pushMeetToTodo(m, person) {
+  if (!m) return;
+  const dup = todosData.find(t => !t._deleted && t.ref && t.ref.kind === 'meet' && t.ref.itemId === m.id);
+  if (dup) { toast('这条已经在待办里了'); return; }
+  const now = new Date().toISOString();
+  todosData.push({
+    id: uid(),
+    date: m.date || todayStr(),
+    content: meetTodoContent(m, person),
+    done: false,
+    tag: m.projectId ? 'project' : 'friends',
+    ref: { kind: 'meet', recId: m.personId, itemId: m.id },
+    createdAt: now, updatedAt: now, _pendingPush: true
+  });
+  saveTodos();
+  if (typeof renderTodos === 'function') renderTodos();
+}
+// 待办勾完成时调用：把对应往来记录标为「已发生」，日期取实际完成那天
+function syncMeetFromTodo(t) {
+  if (!t || !t.ref || t.ref.kind !== 'meet' || !t.ref.itemId) return false;
+  const m = memosData.find(x => x.id === t.ref.itemId);
+  if (!m || m._deleted) return false;
+  if (t.done) {
+    m.done = true;
+    if (t.date) m.date = t.date;   // 实际完成那天为准（用户明确要求）
+  } else {
+    m.done = false;
+  }
+  m.updatedAt = new Date().toISOString();
+  m._pendingPush = true;
+  saveMemos();
+  return true;
+}
+
+// ---- 计划频率 ----
+function openMeetPlan(personId) {
+  const p = personsData.find(x => x.id === personId);
+  if (!p) return;
+  document.getElementById('meetPlanPersonId').value = personId;
+  document.getElementById('meetPlanTitle').textContent = '计划见面频率 · ' + p.name;
+  document.getElementById('meetPlanDays').value = p.planDays || '';
+  document.getElementById('meetPlanTimes').value = p.planTimes || '';
+  document.getElementById('meetPlanModal').classList.add('active');
+}
+function quickMeetPlan(days, times) {
+  document.getElementById('meetPlanDays').value = days;
+  document.getElementById('meetPlanTimes').value = times;
+}
+function saveMeetPlan() {
+  const pid = document.getElementById('meetPlanPersonId').value;
+  const p = personsData.find(x => x.id === pid);
+  if (!p) return;
+  const days = parseInt(document.getElementById('meetPlanDays').value, 10);
+  const times = parseInt(document.getElementById('meetPlanTimes').value, 10);
+  if (!days || !times || days <= 0 || times <= 0) { toast('请填写周期天数与次数'); return; }
+  p.planDays = days; p.planTimes = times;
+  markPending(p); savePersons();
+  closeModal('meetPlanModal');
+  renderMeet();
+  toast('已保存：约 ' + (Math.round(days / times * 10) / 10) + ' 天一次');
+}
+function clearMeetPlan() {
+  const pid = document.getElementById('meetPlanPersonId').value;
+  const p = personsData.find(x => x.id === pid);
+  if (!p) return;
+  delete p.planDays; delete p.planTimes;
+  markPending(p); savePersons();
+  closeModal('meetPlanModal');
+  renderMeet();
+  toast('已清除计划');
 }
 
 // ---- 匹配中心 ----
@@ -5719,10 +6221,12 @@ function openNetPerson(id) {
   closeModal('netDetailModal');
   document.getElementById('netPersonId').value = id || '';
   document.getElementById('netPersonModalTitle').textContent = id ? '编辑人脉' : '添加人脉';
+  _tmpPersonGroups = [];
   if (id) {
     const p = personsData.find(x=>x.id===id); if(!p) return;
     document.getElementById('netPersonName').value = p.name||'';
     document.getElementById('netPersonIdentity').value = p.identity||'';
+    _tmpPersonGroups = (p.groups||[]).slice();
     _tmpPersonProjects = {};
     projectsData.filter(pr => !pr._deleted && (pr.members||[]).some(m=>m.personId===id)).forEach(pr => {
       const m = (pr.members||[]).find(x=>x.personId===id);
@@ -5733,9 +6237,36 @@ function openNetPerson(id) {
     document.getElementById('netPersonIdentity').value='';
     _tmpPersonProjects = {};
   }
+  renderPersonGroupChips();
   renderPersonProjects();
   renderNetDatalists();
   document.getElementById('netPersonModal').classList.add('active');
+}
+// ---- 人脉分组（可多选；分组名存 netGroupsData，人的归属存 person.groups） ----
+let _tmpPersonGroups = [];
+function renderPersonGroupChips() {
+  const c = document.getElementById('netPersonGroupChips');
+  if (!c) return;
+  const all = collectNetGroups();
+  if (!all.length) { c.innerHTML = '<span class="net-empty">还没有分组，在下面输入框新建</span>'; return; }
+  c.innerHTML = all.map(g =>
+    `<span class="grp-chip ${_tmpPersonGroups.indexOf(g)>=0?'on':''}" onclick="togglePersonGroup('${escapeHtml(g).replace(/'/g,"\\'")}')">${escapeHtml(g)}</span>`
+  ).join('');
+}
+function togglePersonGroup(g) {
+  const i = _tmpPersonGroups.indexOf(g);
+  if (i >= 0) _tmpPersonGroups.splice(i,1); else _tmpPersonGroups.push(g);
+  renderPersonGroupChips();
+}
+function addPersonGroupInline() {
+  const el = document.getElementById('netPersonGroupNew');
+  const g = (el && el.value || '').trim();
+  if (!g) return;
+  if (netGroupsData.indexOf(g) < 0) { netGroupsData.push(g); saveNetGroups(); }
+  if (_tmpPersonGroups.indexOf(g) < 0) _tmpPersonGroups.push(g);
+  if (el) el.value = '';
+  renderPersonGroupChips();
+  renderNetGroupFilters();
 }
 function saveNetPerson() {
   const idInput = document.getElementById('netPersonId').value;
@@ -5744,12 +6275,13 @@ function saveNetPerson() {
   const identity = document.getElementById('netPersonIdentity').value.trim();
   const now = new Date().toISOString();
   let pid = idInput;
+  const grp = (_tmpPersonGroups || []).slice();
   if (pid) {
     const idx = personsData.findIndex(x=>x.id===pid);
-    if (idx>=0) personsData[idx] = {...personsData[idx], name, identity, groups: [], abilityTags: [], needTags: [], updatedAt: now, _pendingPush: true};
+    if (idx>=0) personsData[idx] = {...personsData[idx], name, identity, groups: grp, abilityTags: [], needTags: [], updatedAt: now, _pendingPush: true};
   } else {
     pid = uid();
-    personsData.push({id: pid, name, identity, groups: [], abilityTags: [], needTags: [], followUps: [], timeline: [], createdAt: now, updatedAt: now, _deleted: false, _pendingPush: true});
+    personsData.push({id: pid, name, identity, groups: grp, abilityTags: [], needTags: [], followUps: [], timeline: [], createdAt: now, updatedAt: now, _deleted: false, _pendingPush: true});
   }
   // 同步「参与项目」：事实源为 project.members，这里写入每个项目的备注（项目备注）+ 活跃
   projectsData.forEach(proj => {
@@ -12617,6 +13149,14 @@ function toggleTodo(id) {
   saveAll();
   // 已过 22:00 的当天打勾、或给过去某天补打勾 → 立即带入每日记录（无需等下一次轮询）
   try { runTodoLogSettle(); } catch (e) { console.warn('[todoLog] settle failed', e); }
+  // 往来联动：勾完成 → 对应往来记录转「已发生」，日期取实际完成那天（取消勾选则退回计划中）
+  try {
+    if (syncMeetFromTodo(t)) {
+      const mp = document.getElementById('netMeetPane');
+      if (mp && mp.classList.contains('active')) renderMeet();
+      if (t.done) toast('往来已记为「已发生」');
+    }
+  } catch (e) { console.warn('[meet] sync failed', e); }
   renderTodosView();
 }
 
@@ -14576,7 +15116,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261209b';
+  window.__BUILD__ = 'build 20261210a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
