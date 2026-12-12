@@ -2938,7 +2938,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       <div class="page-header">
         <div>
           <div class="page-title">工作台</div>
-          <div class="page-subtitle">项目 · 人脉 · 记事本</div>
+          <div class="page-subtitle">项目 · 人脉 · 往来 · 记事本</div>
         </div>
         <button class="mobile-menu-btn" id="mobileMenuBtn6">☰</button>
       </div>
@@ -5361,11 +5361,18 @@ function meetStatText(s) {
   else if (s.sinceLast > 0) parts.push(s.sinceLast + ' 天前');
   return parts.join(' · ');
 }
+// 计划列展示：优先给出折算后的「X 天 1 次」，窗口很密（如 7 天 3 次）时才原样显示次数
 function meetPlanText(person) {
   const p = personMeetPlan(person);
   if (!p) return '未设';
-  const per = Math.round(p.period * 10) / 10;
-  return p.times + ' 次 / ' + p.days + ' 天';
+  if (p.times === 1) return p.days + '天/次';
+  if (p.period >= 10) return Math.round(p.period) + '天/次';
+  return p.times + '次/' + p.days + '天';
+}
+function meetPlanTitle(person) {
+  const p = personMeetPlan(person);
+  if (!p) return '还没设计划频率，点一下设置';
+  return '计划：' + p.times + ' 次 / ' + p.days + ' 天（约 ' + (Math.round(p.period * 10) / 10) + ' 天一次）· 点一下改';
 }
 // 往来页该显示哪些人
 function meetPersons() {
@@ -5430,7 +5437,7 @@ function renderMeet() {
     const lv = s.level;
     h += `<div class="meet-row">`;
     h += `<span class="meet-nm" onclick="toggleMeetExpand('${p.id}')" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>`;
-    h += `<span class="meet-plan ${s.plan?'':'none'}" onclick="openMeetPlan('${p.id}')" title="点一下改计划">${meetPlanText(p)}</span>`;
+    h += `<span class="meet-plan ${s.plan?'':'none'}" onclick="openMeetPlan('${p.id}')" title="${escapeHtml(meetPlanTitle(p))}">${meetPlanText(p)}</span>`;
     h += `<span class="meet-stat ${lv==='danger'?'danger':lv==='warn'?'warn':'ok'}" onclick="toggleMeetExpand('${p.id}')">${meetStatText(s)}</span>`;
     h += `<span class="meet-dot ${lv==='none'?'':lv}"></span>`;
     h += `<button class="meet-add-btn" onclick="openMeetModal('${p.id}')" title="记一次见面">记</button>`;
@@ -7152,7 +7159,7 @@ var PAGE_SUBTITLES = {
   media:'看过的电影 / 剧 / 书 / 演出',
   daily:'今天的记录与自悟',
   todos:'今天 ' + todayStr() + ' 的待办',
-  network:'项目 · 人脉 · 记事本',
+  network:'项目 · 人脉 · 往来 · 记事本',
   export:'备份 · 同步 · 系统状态'
 };
 function applyPageSubtitle(page) {
@@ -15116,7 +15123,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261210a';
+  window.__BUILD__ = 'build 20261210b';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
