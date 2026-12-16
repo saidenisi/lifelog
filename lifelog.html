@@ -2117,6 +2117,24 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pp-note{color:var(--text-muted);flex-basis:100%;padding-left:10px}
 .pin-btn{background:none;border:none;cursor:pointer;font-size:15px;opacity:.35;padding:2px;line-height:1}
 .pin-btn.pinned{opacity:1}
+/* 人脉搜索：联想下拉 + 定位高亮 */
+.np-search-wrap{position:relative}
+.np-search-input{width:100%;box-sizing:border-box;padding:9px 36px 9px 12px;font-size:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+.np-search-input:focus{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-bg)}
+.np-search-input::placeholder{color:var(--text-muted)}
+.np-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:14px;line-height:1;border-radius:50%;padding:0}
+.np-search-clear:hover{background:var(--surface-hover);color:var(--text)}
+.np-search-drop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:300px;overflow-y:auto}
+.np-search-opt{padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;border-bottom:1px solid var(--border-light)}
+.np-search-opt:last-child{border-bottom:none}
+.np-search-opt:hover,.np-search-opt.hl{background:var(--primary-bg)}
+.np-search-opt .np-opt-name{font-weight:600;flex-shrink:0}
+.np-search-opt .np-opt-sub{color:var(--text-muted);font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-search-opt .np-opt-py{color:var(--text-muted);font-size:11px;flex-shrink:0;letter-spacing:.5px}
+.np-search-opt .np-opt-name mark{background:transparent;color:var(--primary);font-weight:800}
+.np-search-empty{padding:10px 12px;font-size:12px;color:var(--text-muted)}
+.net-person-card.np-hit{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-bg);animation:npFlash 1.2s ease-out}
+@keyframes npFlash{0%{background:var(--primary-bg)}100%{background:var(--surface)}}
 /* 详情：成员卡片（贡献/作用 多行自适应，内容全部可见） */
 .member-detail-row{background:var(--surface-hover);border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;margin-bottom:8px;transition:border-color .15s}
 .member-detail-row:hover{border-color:var(--border)}
@@ -2968,7 +2986,12 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <div class="net-pane" id="netPersonPane">
-        <div class="health-pane-toolbar">
+        <div class="np-search-wrap">
+          <input type="text" class="np-search-input" id="netPersonSearch" placeholder="查人：姓名 / 拼音首字母 / 身份 / 分组 / 项目…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="onNetPersonSearchInput(this.value)" onkeydown="onNetPersonSearchKey(event)" onfocus="onNetPersonSearchFocus()" onblur="onNetPersonSearchBlur()">
+          <button type="button" class="np-search-clear" id="netPersonSearchClear" onclick="clearNetPersonSearch()" title="清除搜索" style="display:none">✕</button>
+          <div class="np-search-drop" id="netPersonSearchDrop" style="display:none"></div>
+        </div>
+        <div class="health-pane-toolbar" style="margin-top:10px">
           <button class="btn btn-primary" onclick="openNetPerson()">➕ 添加人脉</button>
         </div>
         <div class="net-list" id="netPersonList" style="margin-top:10px"></div>
@@ -4036,6 +4059,13 @@ let hlStateData = DB.get('hlState') || [];
 let projOrderData = DB.get('projOrder') || [];
 let netTab = 'project';
 let netGroupFilter = 'all';
+// 人脉搜索：netPersonQuery=输入的关键词（实时过滤列表）；netPersonPickedId=从联想里点选的具体那个人（同名也能精准定位）
+let netPersonQuery = '';
+let netPersonPickedId = '';
+let _npDropItems = [];      // 当前下拉联想项 [{person, py, score}]
+let _npDropIdx = -1;        // 键盘高亮的下标
+let _npScrollToId = '';     // 点选定位后要滚动到的那张卡片（一次性）
+let _npDropTimer = null;
 const NET_STATUSES = ['筹备中', '进行中', '已暂停', '已完成', '已搁置'];
 function saveProjects() { DB.set('projects', projectsData); scheduleCloudPush(); }
 function savePersons() { DB.set('persons', personsData); scheduleCloudPush(); }
@@ -5239,6 +5269,149 @@ function renderNetGroupFilters() {
   c.innerHTML = html;
 }
 function setNetGroupFilter(g) { netGroupFilter = g; renderNetGroupFilters(); renderNetPersons(); }
+// ---- 人脉搜索：联想 + 定位（2026-12-16 新增，用户要「不用往下翻」） ----
+// 匹配优先级：姓名完全一致 > 姓名前缀 > 姓名包含 > 拼音首字母（前缀/包含）> 身份 > 分组 > 关联项目名
+function netPersonMatchScore(p, qRaw) {
+  const q = (qRaw || '').trim();
+  if (!q) return 0;
+  const ql = q.toLowerCase();
+  const name = p.name || '';
+  if (name === q) return 100;
+  if (name.toLowerCase().indexOf(ql) === 0) return 90;
+  if (name.indexOf(q) >= 0) return 80;
+  if (/^[a-z]+$/.test(ql)) {
+    const py = pyOf(name);
+    if (py.indexOf(ql) === 0) return 70;
+    if (py.indexOf(ql) >= 0) return 60;
+  }
+  if ((p.identity || '').indexOf(q) >= 0) return 50;
+  if ((p.groups || []).some(g => (g || '').indexOf(q) >= 0)) return 40;
+  const inProj = projectsData.some(pr => !pr._deleted && (pr.name || '').indexOf(q) >= 0 && (pr.members || []).some(mm => mm.personId === p.id));
+  if (inProj) return 30;
+  return 0;
+}
+function netPersonSearchMatches(q) {
+  return personsData.filter(p => !p._deleted)
+    .map(p => ({ person: p, py: pyOf(p.name || ''), score: netPersonMatchScore(p, q) }))
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score
+      || ((b.person.pinned ? 1 : 0) - (a.person.pinned ? 1 : 0))
+      || (b.person.updatedAt || '').localeCompare(a.person.updatedAt || ''));
+}
+function npMarkText(text, q) {
+  const t = text || '';
+  if (!q) return escapeHtml(t);
+  const idx = t.toLowerCase().indexOf(q.toLowerCase());
+  if (idx < 0) return escapeHtml(t);
+  return escapeHtml(t.slice(0, idx)) + '<mark>' + escapeHtml(t.slice(idx, idx + q.length)) + '</mark>' + escapeHtml(t.slice(idx + q.length));
+}
+function hideNetPersonSearchDrop() {
+  const d = document.getElementById('netPersonSearchDrop');
+  if (d) d.style.display = 'none';
+  _npDropIdx = -1;
+}
+function renderNetPersonSearchDrop() {
+  const d = document.getElementById('netPersonSearchDrop');
+  if (!d) return;
+  const q = (netPersonQuery || '').trim();
+  let items;
+  if (q) {
+    items = netPersonSearchMatches(q).slice(0, 12);
+  } else {
+    // 空输入聚焦：给置顶/最近更新的几个人做候选（最多 8 个）
+    items = personsData.filter(p => !p._deleted)
+      .sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+      .slice(0, 8)
+      .map(p => ({ person: p, py: pyOf(p.name || ''), score: 0 }));
+  }
+  _npDropItems = items;
+  if (_npDropIdx >= items.length) _npDropIdx = -1;
+  if (!items.length) {
+    d.innerHTML = `<div class="np-search-empty">没有匹配「${escapeHtml(q)}」的人脉</div>`;
+    d.style.display = 'block';
+    return;
+  }
+  const hlIdx = _npDropIdx;
+  d.innerHTML = items.map((it, i) => {
+    const p = it.person;
+    const sub = [p.identity || '', (p.groups || []).join(' / ')].filter(Boolean).join(' · ');
+    return `<div class="np-search-opt${i === hlIdx ? ' hl' : ''}" onmousedown="event.preventDefault();netPersonLocate('${p.id}')">
+      <span class="np-opt-name">${npMarkText(p.name || '', q)}</span>
+      <span class="np-opt-sub">${escapeHtml(sub)}</span>
+      <span class="np-opt-py">${escapeHtml(it.py || '')}</span>
+    </div>`;
+  }).join('');
+  d.style.display = 'block';
+}
+function onNetPersonSearchInput(val) {
+  netPersonQuery = val || '';
+  netPersonPickedId = '';      // 一旦动手改字，之前的「精确定位」作废，回到实时过滤
+  _npDropIdx = -1;
+  const c = document.getElementById('netPersonSearchClear');
+  if (c) c.style.display = netPersonQuery ? 'block' : 'none';
+  renderNetPersonSearchDrop();
+  renderNetPersons();
+}
+function onNetPersonSearchFocus() { renderNetPersonSearchDrop(); }
+function onNetPersonSearchBlur() {
+  clearTimeout(_npDropTimer);
+  _npDropTimer = setTimeout(hideNetPersonSearchDrop, 150);
+}
+function onNetPersonSearchKey(e) {
+  const d = document.getElementById('netPersonSearchDrop');
+  const open = !!(d && d.style.display !== 'none');
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopPropagation();
+    if (open) hideNetPersonSearchDrop(); else clearNetPersonSearch();
+    return;
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!open) renderNetPersonSearchDrop();
+    if (!_npDropItems.length) return;
+    e.preventDefault();
+    const n = _npDropItems.length;
+    if (e.key === 'ArrowDown') _npDropIdx = (_npDropIdx + 1) % n;
+    else _npDropIdx = (_npDropIdx <= 0 ? n - 1 : _npDropIdx - 1);
+    renderNetPersonSearchDrop();
+    const hl = d.querySelector('.np-search-opt.hl');
+    if (hl && hl.scrollIntoView) hl.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (!netPersonQuery.trim()) return;
+    const pick = (_npDropIdx >= 0 && _npDropItems[_npDropIdx])
+      ? _npDropItems[_npDropIdx].person
+      : (netPersonSearchMatches(netPersonQuery)[0] || {}).person;
+    if (pick) netPersonLocate(pick.id);
+  }
+}
+function netPersonLocate(id) {
+  const p = personsData.find(x => x.id === id && !x._deleted);
+  if (!p) return;
+  netPersonQuery = p.name || '';
+  netPersonPickedId = id;
+  _npDropIdx = -1;
+  const inp = document.getElementById('netPersonSearch');
+  if (inp) inp.value = netPersonQuery;
+  const c = document.getElementById('netPersonSearchClear');
+  if (c) c.style.display = netPersonQuery ? 'block' : 'none';
+  hideNetPersonSearchDrop();
+  _npScrollToId = id;
+  renderNetPersons();
+}
+function clearNetPersonSearch() {
+  netPersonQuery = '';
+  netPersonPickedId = '';
+  _npScrollToId = '';
+  _npDropIdx = -1;
+  const inp = document.getElementById('netPersonSearch');
+  if (inp) inp.value = '';
+  const c = document.getElementById('netPersonSearchClear');
+  if (c) c.style.display = 'none';
+  hideNetPersonSearchDrop();
+  renderNetPersons();
+}
 function renderNetPersons() {
   const list = document.getElementById('netPersonList');
   if (!list) return;
@@ -5246,15 +5419,39 @@ function renderNetPersons() {
   if (netGroupFilter && netGroupFilter !== 'all') {
     items = items.filter(p => (p.groups||[]).indexOf(netGroupFilter) >= 0);
   }
-  items.sort((a,b) => {
-    const pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
-    if (pa !== pb) return pb - pa; // 置顶的在前
-    return (b.updatedAt||'').localeCompare(a.updatedAt||'');
-  });
-  if (!items.length) { list.innerHTML = netEmptyHtml('👤','还没有人脉，点击「添加人脉」开始', 'openNetPerson()'); return; }
-  list.innerHTML = items.map(personCardHtml).join('');
+  const q = (netPersonQuery || '').trim();
+  const pickedId = netPersonPickedId;
+  if (pickedId) {
+    items = items.filter(p => p.id === pickedId);
+  } else if (q) {
+    const rank = {};
+    netPersonSearchMatches(q).forEach((x, i) => { rank[x.person.id] = i; });
+    items = items.filter(p => (p.id in rank)).sort((a,b) => rank[a.id] - rank[b.id]);
+  } else {
+    items.sort((a,b) => {
+      const pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa; // 置顶的在前
+      return (b.updatedAt||'').localeCompare(a.updatedAt||'');
+    });
+  }
+  if (!items.length) {
+    if (q) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>没有匹配「${escapeHtml(q)}」的人脉</p><button class="btn btn-ghost" onclick="clearNetPersonSearch()">清除搜索</button></div>`;
+    } else {
+      list.innerHTML = netEmptyHtml('👤','还没有人脉，点击「添加人脉」开始', 'openNetPerson()');
+    }
+    _npScrollToId = '';
+    return;
+  }
+  list.innerHTML = items.map(p => personCardHtml(p, !!pickedId && pickedId === p.id)).join('');
+  if (_npScrollToId) {
+    const id = _npScrollToId;
+    _npScrollToId = '';
+    const el = list.querySelector('[data-pid="' + id + '"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 }
-function personCardHtml(p) {
+function personCardHtml(p, hit) {
   const due = dueEntryCount(p, 'person');
   const linked = projectsData.filter(pr=>!pr._deleted && (pr.members||[]).some(mm=>mm.personId===p.id)).map(pr => {
     const mm = (pr.members||[]).find(x=>x.personId===p.id);
@@ -5268,7 +5465,7 @@ function personCardHtml(p) {
       ${l.note?`<span class="pp-note">${escapeHtml(l.note)}</span>`:''}
     </div>`;
   }).join('');
-  return `<div class="net-person-card">
+  return `<div class="net-person-card${hit ? ' np-hit' : ''}" data-pid="${escapeHtml(p.id)}">
     <div class="net-person-head">
       <span class="net-name">${escapeHtml(p.name)}</span>
       ${p.identity ? `<span class="net-sub">${escapeHtml(p.identity)}</span>` : ''}
@@ -5935,12 +6132,28 @@ const PY_GROUPS = {
   z:'载臧曾查翟詹展张章赵甄郑支钟周朱诸祝庄卓宗邹左张周'
 };
 let _pyMap = null;
+// 字表里没有的常用字（如 薇、五、芳 之外的生僻名用字）→ 用浏览器自带的中文拼音排序「边界字」兜底推首字母；
+// 只做兜底：表里有就用表，表里没有才走这里，浏览器不支持中文排序时静默退回空串（与旧行为一致）
+const PY_BOUNDARIES = ['阿','八','嚓','哒','娥','发','噶','哈','讥','喀','垃','妈','拿','哦','啪','期','然','撒','塌','挖','昔','压','匝'];
+const PY_LETTERS = 'abcdefghjklmnopqrstwxyz';
+let _pySortOk = true;
+function pyCharBySort(ch) {
+  if (!_pySortOk) return '';
+  try {
+    for (let i = PY_BOUNDARIES.length - 1; i >= 0; i--) {
+      if (ch.localeCompare(PY_BOUNDARIES[i], 'zh-CN') >= 0) return PY_LETTERS[i];
+    }
+  } catch (e) { _pySortOk = false; }
+  return '';
+}
 function pyChar(ch) {
   if (!_pyMap) {
     _pyMap = {};
     for (const k in PY_GROUPS) { const s = PY_GROUPS[k]; for (let i=0;i<s.length;i++) _pyMap[s[i]] = k; }
   }
-  return _pyMap[ch] || '';
+  if (_pyMap[ch]) return _pyMap[ch];
+  if (/[\u4e00-\u9fff]/.test(ch)) return pyCharBySort(ch);
+  return '';
 }
 function pyOf(name) {
   return (name||'').split('').map(c => /[a-zA-Z]/.test(c) ? c.toLowerCase() : pyChar(c)).join('');
@@ -15123,7 +15336,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261210b';
+  window.__BUILD__ = 'build 20261216a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
