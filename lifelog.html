@@ -1447,6 +1447,39 @@ body.touch-ui .cover-picker-help{display:block}
 .trade-table{width:100%;border-collapse:collapse;font-size:12px}
 .trade-table th,.trade-table td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--border-light)}
 .trade-table th{color:var(--text-muted);font-weight:600}
+/* ===== 侧栏二级导航（「生活」下挂 每日记录/投资/影音书演）===== */
+.nav-item.nav-sub{padding:7px 12px 7px 42px;font-size:13px;font-weight:500;color:var(--text-muted);margin-bottom:1px}
+.nav-item.nav-sub .icon{font-size:14px;width:18px}
+.nav-item.nav-sub .icon svg{width:14px;height:14px}
+.nav-item.nav-sub:hover{color:var(--text)}
+.nav-item.nav-sub.active{color:var(--primary);font-weight:600;background:var(--primary-bg)}
+.nav-item.nav-sub.active::before{height:16px}
+/* ===== 生活页顶部二级标签（与健康页 health-tabs 同款样式，但独立类名，避免被 switchHealthTab 误操作）===== */
+.life-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.life-tab{flex:1;min-width:70px;text-align:center;padding:8px 6px;border-radius:9px;font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all .15s;white-space:nowrap}
+.life-tab:hover{background:var(--surface-hover)}
+.life-tab.active{background:var(--primary);color:#fff;box-shadow:0 2px 6px rgba(99,102,241,.3)}
+/* ===== 目标与现状：左右两栏可编辑 ===== */
+.goals-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.goal-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.goal-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--border-light);background:var(--surface-hover)}
+.goal-title{font-size:14px;font-weight:700}
+.goal-tools{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.goal-tool-btn{font-size:12px;line-height:1;padding:4px 7px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit;min-height:26px}
+.goal-tool-btn:hover{border-color:var(--primary);color:var(--primary)}
+.goal-tool-btn.on{border-color:var(--primary);color:var(--primary);background:var(--primary-bg)}
+.goal-color{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;padding:0;flex:0 0 auto}
+.goal-color:hover{transform:scale(1.15)}
+.goal-editor{min-height:62vh;padding:12px 14px;font-size:14px;line-height:1.8;outline:none;overflow-wrap:anywhere;cursor:text}
+.goal-editor.is-empty::before{content:attr(data-ph);color:var(--text-muted);opacity:.65;pointer-events:none}
+.goal-editor:focus{background:var(--surface-hover)}
+.goal-foot{padding:6px 12px;border-top:1px solid var(--border-light);font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:8px}
+.goal-foot .goal-saved{margin-left:auto}
+@media (max-width:768px){
+  .goals-grid{grid-template-columns:1fr;gap:12px}
+  .goal-editor{min-height:36vh;padding:10px 12px}
+  .goal-tool-btn{min-height:30px;padding:4px 8px}
+}
 /* ===== 健康页顶部标签 + 用药/健康理念 ===== */
 .health-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
 .health-tab{flex:1;min-width:70px;text-align:center;padding:8px 6px;border-radius:9px;font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all .15s;white-space:nowrap}
@@ -2385,20 +2418,26 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       <div class="nav-item" data-page="health">
         <span class="icon">❤️</span><span>健康</span>
       </div>
-      <div class="nav-item" data-page="finance">
-        <span class="icon">💰</span><span>投资</span>
-      </div>
-      <div class="nav-item" data-page="media">
-        <span class="icon">🎬</span><span>影音书演</span>
-      </div>
-      <div class="nav-item" data-page="daily">
-        <span class="icon">📅</span><span>每日记录</span>
-      </div>
       <div class="nav-item active" data-page="todos">
         <span class="icon">✅</span><span>待办事项</span>
       </div>
+      <div class="nav-item" data-page="life">
+        <span class="icon">🌱</span><span>生活</span>
+      </div>
+      <div class="nav-item nav-sub" data-page="daily">
+        <span class="icon">📅</span><span>每日记录</span>
+      </div>
+      <div class="nav-item nav-sub" data-page="finance">
+        <span class="icon">💰</span><span>投资</span>
+      </div>
+      <div class="nav-item nav-sub" data-page="media">
+        <span class="icon">🎬</span><span>影音书演</span>
+      </div>
       <div class="nav-item" data-page="network">
         <span class="icon">👥</span><span>工作台</span>
+      </div>
+      <div class="nav-item" data-page="goals">
+        <span class="icon">🎯</span><span>目标与现状</span>
       </div>
       <div class="nav-label">工具</div>
       <div class="nav-item" data-page="export">
@@ -2560,6 +2599,12 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
+      <div class="life-tabs">
+        <div class="life-tab" data-life-tab="daily" onclick="navigate('daily')">📅 每日记录</div>
+        <div class="life-tab" data-life-tab="finance" onclick="navigate('finance')">💰 投资</div>
+        <div class="life-tab" data-life-tab="media" onclick="navigate('media')">🎬 影音书演</div>
+      </div>
+
       <!-- ===== 三块总览（流动资金 = 主动投资 + 银行理财）+ 汇率 ===== -->
       <div class="stat-grid compact">
         <div class="stat-card finance">
@@ -2718,6 +2763,12 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
+      <div class="life-tabs">
+        <div class="life-tab" data-life-tab="daily" onclick="navigate('daily')">📅 每日记录</div>
+        <div class="life-tab" data-life-tab="finance" onclick="navigate('finance')">💰 投资</div>
+        <div class="life-tab" data-life-tab="media" onclick="navigate('media')">🎬 影音书演</div>
+      </div>
+
       <div id="mediaStatsWrap"></div>
 
       <div class="card mb-16">
@@ -2741,6 +2792,12 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
           <button class="btn btn-ghost btn-sm" onclick="goToday()">📅 今天</button>
           <button class="btn btn-primary btn-sm" onclick="saveDailyNote()">💾 保存</button>
         </div>
+      </div>
+
+      <div class="life-tabs">
+        <div class="life-tab" data-life-tab="daily" onclick="navigate('daily')">📅 每日记录</div>
+        <div class="life-tab" data-life-tab="finance" onclick="navigate('finance')">💰 投资</div>
+        <div class="life-tab" data-life-tab="media" onclick="navigate('media')">🎬 影音书演</div>
       </div>
 
       <div class="card" id="dailyHighlightCard" style="margin-bottom:16px">
@@ -3005,17 +3062,67 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
     </div>
 
+    <!-- ===== 目标与现状 Page ===== -->
+    <div class="page" id="page-goals">
+      <div class="page-header">
+        <div>
+          <div class="page-title">目标与现状</div>
+          <div class="page-subtitle">左边写目标 · 右边写现状 · 自动保存</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="mobile-menu-btn" id="mobileMenuBtn10">☰</button>
+        </div>
+      </div>
+
+      <div class="goals-grid">
+        <section class="goal-card">
+          <div class="goal-head">
+            <span class="goal-title">🎯 目标</span>
+            <div class="goal-tools">
+              <button type="button" class="goal-tool-btn" title="加粗选中文字" onmousedown="event.preventDefault()" onclick="goalsExec('goal','bold')"><b>B</b></button>
+              <button type="button" class="goal-tool-btn" title="清除选中文字的格式" onmousedown="event.preventDefault()" onclick="goalsClear('goal')">清格式</button>
+              <span class="goal-color" style="background:#e5484d" title="红" onmousedown="event.preventDefault()" onclick="goalsExec('goal','foreColor','#e5484d')"></span>
+              <span class="goal-color" style="background:#d97706" title="橙" onmousedown="event.preventDefault()" onclick="goalsExec('goal','foreColor','#d97706')"></span>
+              <span class="goal-color" style="background:#16a34a" title="绿" onmousedown="event.preventDefault()" onclick="goalsExec('goal','foreColor','#16a34a')"></span>
+              <span class="goal-color" style="background:#2563eb" title="蓝" onmousedown="event.preventDefault()" onclick="goalsExec('goal','foreColor','#2563eb')"></span>
+              <span class="goal-color" style="background:#7c3aed" title="紫" onmousedown="event.preventDefault()" onclick="goalsExec('goal','foreColor','#7c3aed')"></span>
+              <span class="goal-color" style="background:var(--text)" title="默认色" onmousedown="event.preventDefault()" onclick="goalsExec('goal','foreColor','')"></span>
+            </div>
+          </div>
+          <div class="goal-editor" id="goalEditor" contenteditable="true" data-ph="写下你想达成的目标…" spellcheck="false" oninput="onGoalInput('goal')" onblur="onGoalBlur('goal')"></div>
+          <div class="goal-foot"><span>选中文字后点 B 或色点</span><span class="goal-saved" id="goalSaved"></span></div>
+        </section>
+
+        <section class="goal-card">
+          <div class="goal-head">
+            <span class="goal-title">📊 现状</span>
+            <div class="goal-tools">
+              <button type="button" class="goal-tool-btn" title="加粗选中文字" onmousedown="event.preventDefault()" onclick="goalsExec('now','bold')"><b>B</b></button>
+              <button type="button" class="goal-tool-btn" title="清除选中文字的格式" onmousedown="event.preventDefault()" onclick="goalsClear('now')">清格式</button>
+              <span class="goal-color" style="background:#e5484d" title="红" onmousedown="event.preventDefault()" onclick="goalsExec('now','foreColor','#e5484d')"></span>
+              <span class="goal-color" style="background:#d97706" title="橙" onmousedown="event.preventDefault()" onclick="goalsExec('now','foreColor','#d97706')"></span>
+              <span class="goal-color" style="background:#16a34a" title="绿" onmousedown="event.preventDefault()" onclick="goalsExec('now','foreColor','#16a34a')"></span>
+              <span class="goal-color" style="background:#2563eb" title="蓝" onmousedown="event.preventDefault()" onclick="goalsExec('now','foreColor','#2563eb')"></span>
+              <span class="goal-color" style="background:#7c3aed" title="紫" onmousedown="event.preventDefault()" onclick="goalsExec('now','foreColor','#7c3aed')"></span>
+              <span class="goal-color" style="background:var(--text)" title="默认色" onmousedown="event.preventDefault()" onclick="goalsExec('now','foreColor','')"></span>
+            </div>
+          </div>
+          <div class="goal-editor" id="nowEditor" contenteditable="true" data-ph="写下你现在的情况…" spellcheck="false" oninput="onGoalInput('now')" onblur="onGoalBlur('now')"></div>
+          <div class="goal-foot"><span>选中文字后点 B 或色点</span><span class="goal-saved" id="nowSaved"></span></div>
+        </section>
+      </div>
+    </div>
+
   </main>
 </div>
 
 <!-- ===== Mobile Bottom Nav ===== -->
 <div class="mobile-nav">
   <div class="mobile-nav-item" data-page="health"><span class="icon">❤️</span>健康</div>
-  <div class="mobile-nav-item" data-page="finance"><span class="icon">💰</span>投资</div>
-  <div class="mobile-nav-item" data-page="media"><span class="icon">🎬</span>影音</div>
-  <div class="mobile-nav-item" data-page="daily"><span class="icon">📅</span>每日</div>
   <div class="mobile-nav-item active" data-page="todos"><span class="icon">✅</span>待办</div>
+  <div class="mobile-nav-item" data-page="life"><span class="icon">🌱</span>生活</div>
   <div class="mobile-nav-item" data-page="network"><span class="icon">👥</span>工作台</div>
+  <div class="mobile-nav-item" data-page="goals"><span class="icon">🎯</span>目标</div>
   <div class="mobile-nav-item" data-page="export"><span class="icon">📦</span>数据</div>
 </div>
 
@@ -4055,6 +4162,8 @@ let habitsData = DB.get('habits') || [];
 // 长期不动资产的「项目动态」：每天 09:00 自动抓取的股权项目资讯
 let equityNewsData = DB.get('equityNews') || [];
 let hlStateData = DB.get('hlState') || [];
+// 「目标与现状」页：固定一条记录（id='goals_main'），左右两栏存富文本 HTML
+let goalsData = DB.get('goals') || [];
 // 项目手动排序：单独一条极小的记录，只存 id 顺序（不碰项目本身的内容/时间戳，零风险）
 let projOrderData = DB.get('projOrder') || [];
 let netTab = 'project';
@@ -4071,6 +4180,15 @@ function saveProjects() { DB.set('projects', projectsData); scheduleCloudPush();
 function savePersons() { DB.set('persons', personsData); scheduleCloudPush(); }
 function saveMemos() { DB.set('memos', memosData); scheduleCloudPush(); }
 function saveHlState() { DB.set('hlState', hlStateData); scheduleCloudPush(); }
+function goalsRecord() {
+  var rec = goalsData.find(function(r) { return r && r.id === 'goals_main'; });
+  if (!rec) {
+    var now = new Date().toISOString();
+    rec = { id: 'goals_main', goalHtml: '', nowHtml: '', createdAt: now, updatedAt: now, _deleted: false, _pendingPush: false };
+    goalsData.push(rec);
+  }
+  return rec;
+}
 function saveNetGroups() { DB.set('netGroups', netGroupsData); }
 function saveNetTags() { DB.set('netTags', netTagsData); }
 
@@ -4337,6 +4455,7 @@ function saveAll() {
   DB.set('persons', personsData);
   DB.set('memos', memosData);
   DB.set('hlState', hlStateData);
+  DB.set('goals', goalsData);
   // Trigger background cloud sync (debounced)
   scheduleCloudPush();
 }
@@ -4344,7 +4463,7 @@ function saveAll() {
 // ===== Cloud Sync (Supabase) =====
 const SUPABASE_URL = 'https://naazilvdmqsbwtlhlhkk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qgdOr6NGtOkYTlCf0X2vZQ_tXfsbFco';
-const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews'];
+const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews', 'goals'];
 let _pullErrors = 0; // 记录最近一次拉取失败条数，供实时订阅状态判断，避免错误状态被覆盖
 
 // 原生 fetch 直接调 Supabase REST API，不依赖 supabase-js SDK（SDK 从外部 CDN 加载，
@@ -4615,6 +4734,7 @@ async function _pullAllFromCloudInner() {
       case 'habits': habitsData = merged; break;
       case 'equityNews': equityNewsData = merged; break;
       case 'hlState': hlStateData = merged; break;
+      case 'goals': goalsData = merged; break;
     }
     DB.set(key, merged);
     if (cloudMeta[key] != null) localMeta[key] = cloudMeta[key];
@@ -4872,6 +4992,7 @@ async function pushAllToCloud() {
                 case 'habits': habitsData = localValue; break;
                 case 'equityNews': equityNewsData = localValue; break;
                 case 'hlState': hlStateData = localValue; break;
+                case 'goals': goalsData = localValue; break;
               }
               DB.set(key, localValue);
             }
@@ -7306,14 +7427,28 @@ function toast(msg) {
 }
 
 // ===== Navigation =====
+// 一级：健康 / 待办 / 生活 / 工作台 / 目标与现状（+ 工具：数据管理）
+// 「生活」是二级容器：每日记录 / 投资 / 影音书演（各自仍是独立 page，不搬 DOM）
+const LIFE_PAGES = ['daily', 'finance', 'media'];
+let lifeTab = 'daily';   // 点「生活」时记住上次看的二级页
 function navigate(page) {
+  if (page === 'life') page = (LIFE_PAGES.indexOf(lifeTab) >= 0 ? lifeTab : 'daily');
+  if (LIFE_PAGES.indexOf(page) >= 0) lifeTab = page;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.mobile-nav-item').forEach(n => n.classList.remove('active'));
   // stock page is merged into finance; keep nav highlight on finance
   const navPage = (page === 'stock') ? 'finance' : page;
-  document.querySelectorAll(`[data-page="${navPage}"]`).forEach(n => n.classList.add('active'));
+  const inLife = LIFE_PAGES.indexOf(page) >= 0;
+  // 桌面侧栏：二级页同时高亮「生活」父项 + 对应子项
+  document.querySelectorAll(`.nav-item[data-page="${navPage}"]`).forEach(n => n.classList.add('active'));
+  if (inLife) document.querySelectorAll('.nav-item[data-page="life"]').forEach(n => n.classList.add('active'));
+  // 手机底栏：「生活」组的所有页面都高亮「生活」
+  document.querySelectorAll(`.mobile-nav-item[data-page="${navPage}"]`).forEach(n => n.classList.add('active'));
+  if (inLife) document.querySelectorAll('.mobile-nav-item[data-page="life"]').forEach(n => n.classList.add('active'));
+  // 生活页内的二级 tab 高亮
+  document.querySelectorAll('.life-tab').forEach(t => t.classList.toggle('active', t.dataset.lifeTab === page));
   // Close mobile sidebar
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarOverlay').classList.remove('active');
@@ -7332,6 +7467,8 @@ var NAV_ICONS = {
   daily:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   todos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   network:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  life:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+  goals:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
   export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v8l-9 5-9-5V8l9-5 9 5Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>'
 };
 function applyNavIcons() {
@@ -7373,6 +7510,7 @@ var PAGE_SUBTITLES = {
   daily:'今天的记录与自悟',
   todos:'今天 ' + todayStr() + ' 的待办',
   network:'项目 · 人脉 · 往来 · 记事本',
+  goals:'目标 · 现状',
   export:'备份 · 同步 · 系统状态'
 };
 function applyPageSubtitle(page) {
@@ -7386,6 +7524,71 @@ function applyPageSubtitle(page) {
     h.appendChild(sub);
   }
   sub.textContent = PAGE_SUBTITLES[page] || '';
+}
+
+// ===== 目标与现状（左右两栏富文本，自动保存）=====
+// 数据：goals 集合固定一条 id='goals_main'，{goalHtml, nowHtml}，走 SYNC_KEYS 正常同步。
+function goalEditorEl(which) { return document.getElementById(which === 'goal' ? 'goalEditor' : 'nowEditor'); }
+function goalSavedEl(which) { return document.getElementById(which === 'goal' ? 'goalSaved' : 'nowSaved'); }
+function goalStamp(which, txt) {
+  var el = goalSavedEl(which);
+  if (el) el.textContent = txt;
+}
+function refreshGoalEmpty(which) {
+  var ed = goalEditorEl(which);
+  if (!ed) return;
+  ed.classList.toggle('is-empty', !ed.textContent.trim() && !ed.querySelector('img'));
+}
+// 编辑器空时存 ''（不然会存个 <br>，占位提示就出不来了）
+function goalHtmlOf(ed) {
+  if (!ed) return '';
+  if (!ed.textContent.trim() && !ed.querySelector('img')) return '';
+  return ed.innerHTML;
+}
+function renderGoals() {
+  var rec = goalsRecord();
+  var g = goalEditorEl('goal'), n = goalEditorEl('now');
+  if (!g || !n) return;
+  // 正在编辑的编辑器绝不覆盖（同步 pull 回来触发 renderPage 时，不能把用户正在打的字冲掉）
+  if (document.activeElement !== g) g.innerHTML = rec.goalHtml || '';
+  if (document.activeElement !== n) n.innerHTML = rec.nowHtml || '';
+  refreshGoalEmpty('goal'); refreshGoalEmpty('now');
+  goalStamp('goal', ''); goalStamp('now', '');
+}
+function onGoalInput(which) {
+  refreshGoalEmpty(which);
+  var rec = goalsRecord();
+  rec.goalHtml = goalHtmlOf(goalEditorEl('goal'));
+  rec.nowHtml = goalHtmlOf(goalEditorEl('now'));
+  if (!rec.goalHtml && !rec.nowHtml) { goalStamp(which, ''); return; }  // 空内容不写，避免无端 bump
+  rec.updatedAt = new Date().toISOString();
+  rec._deleted = false;
+  rec._pendingPush = true;
+  DB.set('goals', goalsData);
+  scheduleCloudPush();
+  var d = new Date();
+  var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  goalStamp(which, '已保存 ' + hh);
+}
+function onGoalBlur(which) { refreshGoalEmpty(which); }
+// 工具栏命令（加粗 / 字体颜色）。按钮用 onmousedown preventDefault 保住选区，否则点按钮选区就没了。
+function goalsExec(which, cmd, val) {
+  var ed = goalEditorEl(which);
+  if (!ed) return;
+  if (document.activeElement !== ed) ed.focus();
+  try {
+    document.execCommand('styleWithCSS', false, true);   // 让 foreColor 写 span style，而不是过时的 <font>
+    document.execCommand(cmd, false, (val === undefined ? null : val));
+  } catch (e) { console.warn('[goals] exec failed', e && e.message); }
+  onGoalInput(which);
+  refreshGoalEmpty(which);
+}
+function goalsClear(which) {
+  var ed = goalEditorEl(which);
+  if (!ed) return;
+  if (document.activeElement !== ed) ed.focus();
+  try { document.execCommand('removeFormat', false, null); } catch (e) {}
+  onGoalInput(which);
 }
 
 function renderPage(page) {
@@ -7406,6 +7609,7 @@ function renderPage(page) {
     case 'daily': renderDaily(); break;
     case 'todos': renderTodos(); break;
     case 'network': renderNetwork(); break;
+    case 'goals': renderGoals(); break;
     case 'export': renderSystemStatus(); loadDbUsage(); break;
   }
   applyPageSubtitle(page);
@@ -7429,6 +7633,7 @@ document.getElementById('mobileMenuBtn6')?.addEventListener('click', toggleSideb
 document.getElementById('mobileMenuBtn7')?.addEventListener('click', toggleSidebar);
 document.getElementById('mobileMenuBtn8')?.addEventListener('click', toggleSidebar);
 document.getElementById('mobileMenuBtn9')?.addEventListener('click', toggleSidebar);
+document.getElementById('mobileMenuBtn10')?.addEventListener('click', toggleSidebar);
 
 // ===== Theme =====
 function initTheme() {
@@ -10996,7 +11201,7 @@ function showTextSaveFallback(text, filename, note, titleText) {
 }
 
 function exportAllData() {
-  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, equityNews: equityNewsData, hlState: hlStateData, exportDate: new Date().toISOString() };
+  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, equityNews: equityNewsData, hlState: hlStateData, goals: goalsData, exportDate: new Date().toISOString() };
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], {type: 'application/json'});
   const filename = `lifelog_backup_${todayStr()}.json`;
@@ -11221,6 +11426,7 @@ function importData(event) {
       if (data.habits) habitsData = data.habits;
       if (data.equityNews) equityNewsData = data.equityNews;
       if (data.hlState) hlStateData = data.hlState;
+      if (data.goals) goalsData = data.goals;
       saveAll();
       saveAccounts();
       DB.set('rates', exchangeRates);
@@ -11252,6 +11458,7 @@ function clearAllData() {
   habitsData = [];
   equityNewsData = [];
   hlStateData = [];
+  goalsData = [];
   netGroupsData = [];
   netTagsData = [];
   exchangeRates = { rates: {}, date: '' };
@@ -15336,7 +15543,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261216a';
+  window.__BUILD__ = 'build 20261217a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
