@@ -2748,6 +2748,19 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
+      <!-- ===== 月度调仓清单（红利低波50%+沪深300 50% 剔除容诚，每月初自动推送） ===== -->
+      <div class="card mb-16">
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div class="card-title">🧾 月度调仓清单</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="text-muted" style="font-size:12px" id="rebalanceMeta">—</span>
+          </div>
+        </div>
+        <div class="card-body" id="rebalanceWrap" style="padding:0 16px">
+          <!-- injected by JS -->
+        </div>
+      </div>
+
     </div>
 
     <!-- ===== Media Page ===== -->
@@ -4161,6 +4174,7 @@ let memosData = DB.get('memos') || [];
 let habitsData = DB.get('habits') || [];
 // 长期不动资产的「项目动态」：每天 09:00 自动抓取的股权项目资讯
 let equityNewsData = DB.get('equityNews') || [];
+let rebalanceData = DB.get('rebalance') || [];
 let hlStateData = DB.get('hlState') || [];
 // 「目标与现状」页：固定一条记录（id='goals_main'），左右两栏存富文本 HTML
 let goalsData = DB.get('goals') || [];
@@ -4463,7 +4477,7 @@ function saveAll() {
 // ===== Cloud Sync (Supabase) =====
 const SUPABASE_URL = 'https://naazilvdmqsbwtlhlhkk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qgdOr6NGtOkYTlCf0X2vZQ_tXfsbFco';
-const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews', 'goals'];
+const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews', 'goals', 'rebalance'];
 let _pullErrors = 0; // 记录最近一次拉取失败条数，供实时订阅状态判断，避免错误状态被覆盖
 
 // 原生 fetch 直接调 Supabase REST API，不依赖 supabase-js SDK（SDK 从外部 CDN 加载，
@@ -4733,6 +4747,7 @@ async function _pullAllFromCloudInner() {
       case 'memos': memosData = merged; break;
       case 'habits': habitsData = merged; break;
       case 'equityNews': equityNewsData = merged; break;
+      case 'rebalance': rebalanceData = merged; break;
       case 'hlState': hlStateData = merged; break;
       case 'goals': goalsData = merged; break;
     }
@@ -4991,6 +5006,7 @@ async function pushAllToCloud() {
                 case 'memos': memosData = localValue; break;
                 case 'habits': habitsData = localValue; break;
                 case 'equityNews': equityNewsData = localValue; break;
+                case 'rebalance': rebalanceData = localValue; break;
                 case 'hlState': hlStateData = localValue; break;
                 case 'goals': goalsData = localValue; break;
               }
@@ -10271,6 +10287,9 @@ function renderAccounts() {
 
   // 长期不动资产：项目动态
   renderEquityNews();
+
+  // 月度调仓清单（每月初自动推送）
+  renderRebalance();
 }
 
 // Active-investment account table: each account's cash, market value, return and
@@ -11201,7 +11220,7 @@ function showTextSaveFallback(text, filename, note, titleText) {
 }
 
 function exportAllData() {
-  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, equityNews: equityNewsData, hlState: hlStateData, goals: goalsData, exportDate: new Date().toISOString() };
+  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, equityNews: equityNewsData, rebalance: rebalanceData, hlState: hlStateData, goals: goalsData, exportDate: new Date().toISOString() };
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], {type: 'application/json'});
   const filename = `lifelog_backup_${todayStr()}.json`;
@@ -11425,6 +11444,7 @@ function importData(event) {
       if (data.memos) memosData = data.memos;
       if (data.habits) habitsData = data.habits;
       if (data.equityNews) equityNewsData = data.equityNews;
+      if (data.rebalance) rebalanceData = data.rebalance;
       if (data.hlState) hlStateData = data.hlState;
       if (data.goals) goalsData = data.goals;
       saveAll();
@@ -11457,6 +11477,7 @@ function clearAllData() {
   memosData = [];
   habitsData = [];
   equityNewsData = [];
+  rebalanceData = [];
   hlStateData = [];
   goalsData = [];
   netGroupsData = [];
@@ -11886,6 +11907,69 @@ function deleteEquityNews(id) {
   renderEquityNews();
   toast('已删除');
 }
+
+// ===== 月度调仓清单（红利低波50% + 沪深300 50%，剔除容诚客户，每月初自动推送）=====
+// 数据集合 rebalance：每条 = 一期清单 { id, month, rebalanceDay, capital, regime, weight, lvdiv[], hs300[], note }
+function renderRebalance() {
+  var wrap = document.getElementById('rebalanceWrap');
+  if (!wrap) return;
+  var list = (rebalanceData || []).filter(function (x) { return x && !x._deleted; });
+  list.sort(function (a, b) { return String(b.month || '').localeCompare(String(a.month || '')); });
+  var meta = document.getElementById('rebalanceMeta');
+  if (meta) {
+    var latest = list[0];
+    meta.textContent = list.length ? (list.length + ' 期 · 最新 ' + (latest.month || '')) : '—';
+  }
+  if (!list.length) {
+    wrap.innerHTML = '<div class="empty-state" style="padding:26px 8px"><div class="empty-icon">🧾</div><p>暂无调仓清单（每月初自动推送）</p></div>';
+    return;
+  }
+  var html = '';
+  list.forEach(function (r, idx) {
+    var openAttr = (idx === 0) ? '' : ' style="display:none"';
+    var regimeTxt = (r.regime === 'half') ? '大盘半仓（每只 2.5%）' : '满仓（每只 5%）';
+    var regimeCls = (r.regime === 'half') ? 'en-rumor' : 'en-tag';
+    html += '<div class="rb-item" style="border-bottom:1px solid var(--border-light);padding:10px 0">' +
+      '<div class="rb-head" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer" onclick="toggleRebalance(\'' + escapeHtml(r.id) + '\')">' +
+        '<b style="font-size:14px">' + escapeHtml(r.month || '') + '</b>' +
+        '<span class="text-muted" style="font-size:12px">调仓日 ' + escapeHtml(r.rebalanceDay || '—') + '</span>' +
+        '<span class="' + regimeCls + '">' + regimeTxt + '</span>' +
+        (r.capital ? '<span class="text-muted" style="font-size:12px">资金 ¥' + Number(r.capital).toLocaleString() + '</span>' : '') +
+        '<span style="margin-left:auto;font-size:12px;color:var(--text-muted)">点击展开/收起</span>' +
+      '</div>' +
+      '<div class="rb-body" id="rb-body-' + escapeHtml(r.id) + '"' + openAttr + '>' +
+        buildRebalanceTable(r, 'lvdiv', '红利低波') +
+        buildRebalanceTable(r, 'hs300', '沪深300') +
+        (r.note ? '<div class="text-muted" style="font-size:12px;margin-top:6px">' + escapeHtml(r.note) + '</div>' : '') +
+      '</div>' +
+    '</div>';
+  });
+  wrap.innerHTML = html;
+}
+
+function buildRebalanceTable(r, field, label) {
+  var rows = r[field] || [];
+  if (!rows.length) return '';
+  var h = '<div style="margin-top:8px"><div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px">' + escapeHtml(label) + ' · ' + rows.length + ' 只</div>';
+  h += '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>' +
+       '<th style="text-align:left;padding:3px 6px;color:var(--text-muted);font-weight:500">代码</th>' +
+       '<th style="text-align:left;padding:3px 6px;color:var(--text-muted);font-weight:500">名称</th>' +
+       '<th style="text-align:right;padding:3px 6px;color:var(--text-muted);font-weight:500">目标股数</th></tr></thead><tbody>';
+  rows.forEach(function (x) {
+    h += '<tr><td style="padding:3px 6px;font-family:monospace">' + escapeHtml(x.tc || x.code || '') + '</td>' +
+         '<td style="padding:3px 6px">' + escapeHtml(x.name || '') + '</td>' +
+         '<td style="padding:3px 6px;text-align:right;font-variant-numeric:tabular-nums">' + (x.shares != null ? Number(x.shares).toLocaleString() : '—') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  return h;
+}
+
+function toggleRebalance(id) {
+  var el = document.getElementById('rb-body-' + id);
+  if (!el) return;
+  el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
+}
+
 function renderEquityNews() {
   const wrap = document.getElementById('equityNewsWrap');
   if (!wrap) return;
@@ -15543,7 +15627,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261218a';
+  window.__BUILD__ = 'build 20261218b';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
