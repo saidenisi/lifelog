@@ -6831,7 +6831,7 @@ function ntItemHtml(e) {
   if (e.src === 'follow') h += '<span class="nt-src">旧·跟进</span>';
   if (e.src === 'tl') h += '<span class="nt-src">旧·记录</span>';
   if (e.ctx) h += '<span class="nt-src">' + escapeHtml(e.ctx) + '</span>';
-  h += '</div><div class="nt-text">' + escapeHtml(e.text) + '</div></div>';
+  h += '</div><div class="nt-text">' + linkify(e.text) + '</div></div>';
   h += '<div class="nt-ops"><button class="btn-icon" title="编辑" onclick="startNtEdit(\'' + e.key + '\')">✏️</button>' +
        '<button class="btn-icon" title="删除" onclick="deleteNtEntry(\'' + e.key + '\')">🗑️</button></div></div>';
   return h;
@@ -15543,7 +15543,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261217a';
+  window.__BUILD__ = 'build 20261218a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
