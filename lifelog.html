@@ -2748,10 +2748,10 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <!-- ===== 月度调仓清单（红利低波50%+沪深300 50% 剔除容诚，每月初自动推送） ===== -->
+      <!-- ===== 月度调仓清单（C 方案：红利低波50%+沪深300 50%，动量 close[t-10]/close[t-20]-1，剔除容诚，全满仓，每月初自动推送） ===== -->
       <div class="card mb-16">
         <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <div class="card-title">🧾 月度调仓清单</div>
+          <div class="card-title">🧾 月度调仓清单 <span style="font-size:11px;font-weight:400;color:var(--text-muted)">C 方案 · 全满仓</span></div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="text-muted" style="font-size:12px" id="rebalanceMeta">—</span>
           </div>
@@ -11927,7 +11927,7 @@ function renderRebalance() {
   var html = '';
   list.forEach(function (r, idx) {
     var openAttr = (idx === 0) ? '' : ' style="display:none"';
-    var regimeTxt = (r.regime === 'half') ? '大盘半仓（每只 2.5%）' : '满仓（每只 5%）';
+    var regimeTxt = (r.regime === 'half') ? '大盘半仓（每只 2.5%）' : (r.regime === 'full' ? '全满仓（每只 5%）' : '满仓（每只 5%）');
     var regimeCls = (r.regime === 'half') ? 'en-rumor' : 'en-tag';
     html += '<div class="rb-item" style="border-bottom:1px solid var(--border-light);padding:10px 0">' +
       '<div class="rb-head" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer" onclick="toggleRebalance(\'' + escapeHtml(r.id) + '\')">' +
@@ -11950,14 +11950,17 @@ function renderRebalance() {
 function buildRebalanceTable(r, field, label) {
   var rows = r[field] || [];
   if (!rows.length) return '';
+  var hasScore = rows.some(function (x) { return x && x.score != null; });
   var h = '<div style="margin-top:8px"><div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px">' + escapeHtml(label) + ' · ' + rows.length + ' 只</div>';
   h += '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>' +
        '<th style="text-align:left;padding:3px 6px;color:var(--text-muted);font-weight:500">代码</th>' +
        '<th style="text-align:left;padding:3px 6px;color:var(--text-muted);font-weight:500">名称</th>' +
+       (hasScore ? '<th style="text-align:right;padding:3px 6px;color:var(--text-muted);font-weight:500">C 分数</th>' : '') +
        '<th style="text-align:right;padding:3px 6px;color:var(--text-muted);font-weight:500">目标股数</th></tr></thead><tbody>';
   rows.forEach(function (x) {
     h += '<tr><td style="padding:3px 6px;font-family:monospace">' + escapeHtml(x.tc || x.code || '') + '</td>' +
          '<td style="padding:3px 6px">' + escapeHtml(x.name || '') + '</td>' +
+         (hasScore ? '<td style="padding:3px 6px;text-align:right;font-variant-numeric:tabular-nums">' + (x.score != null ? (Number(x.score) * 100).toFixed(2) + '%' : '—') + '</td>' : '') +
          '<td style="padding:3px 6px;text-align:right;font-variant-numeric:tabular-nums">' + (x.shares != null ? Number(x.shares).toLocaleString() : '—') + '</td></tr>';
   });
   h += '</tbody></table></div>';
@@ -15627,7 +15630,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261218b';
+  window.__BUILD__ = 'build 20261219c';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
