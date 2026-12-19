@@ -2751,7 +2751,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       <!-- ===== 月度调仓清单（C 方案：红利低波50%+沪深300 50%，动量 close[t-10]/close[t-20]-1，剔除容诚，全满仓，每月初自动推送） ===== -->
       <div class="card mb-16">
         <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <div class="card-title">🧾 月度调仓清单 <span style="font-size:11px;font-weight:400;color:var(--text-muted)">C 方案 · 全满仓</span></div>
+          <div class="card-title">🧾 月度调仓清单 <span style="font-size:11px;font-weight:400;color:var(--text-muted)">C 方案 · 全满仓 · 调仓日收盘打分 → 次日开盘执行</span></div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="text-muted" style="font-size:12px" id="rebalanceMeta">—</span>
           </div>
@@ -11932,7 +11932,8 @@ function renderRebalance() {
     html += '<div class="rb-item" style="border-bottom:1px solid var(--border-light);padding:10px 0">' +
       '<div class="rb-head" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer" onclick="toggleRebalance(\'' + escapeHtml(r.id) + '\')">' +
         '<b style="font-size:14px">' + escapeHtml(r.month || '') + '</b>' +
-        '<span class="text-muted" style="font-size:12px">调仓日 ' + escapeHtml(r.rebalanceDay || '—') + '</span>' +
+        '<span class="text-muted" style="font-size:12px">调仓日(打分日) ' + escapeHtml(r.rebalanceDay || '—') + '</span>' +
+        (r.execDay ? '<span class="text-muted" style="font-size:12px">→ 执行日 ' + escapeHtml(r.execDay) + ' 开盘</span>' : '') +
         '<span class="' + regimeCls + '">' + regimeTxt + '</span>' +
         (r.capital ? '<span class="text-muted" style="font-size:12px">资金 ¥' + Number(r.capital).toLocaleString() + '</span>' : '') +
         '<span style="margin-left:auto;font-size:12px;color:var(--text-muted)">点击展开/收起</span>' +
@@ -11940,7 +11941,8 @@ function renderRebalance() {
       '<div class="rb-body" id="rb-body-' + escapeHtml(r.id) + '"' + openAttr + '>' +
         buildRebalanceTable(r, 'lvdiv', '红利低波') +
         buildRebalanceTable(r, 'hs300', '沪深300') +
-        (r.note ? '<div class="text-muted" style="font-size:12px;margin-top:6px">' + escapeHtml(r.note) + '</div>' : '') +
+        (r.execNote ? '<div class="text-muted" style="font-size:12px;margin-top:6px">⏱ ' + escapeHtml(r.execNote) + '</div>' : '') +
+        (r.note ? '<div class="text-muted" style="font-size:12px;margin-top:4px">' + escapeHtml(r.note) + '</div>' : '') +
       '</div>' +
     '</div>';
   });
@@ -15630,7 +15632,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261219c';
+  window.__BUILD__ = 'build 20261220a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
