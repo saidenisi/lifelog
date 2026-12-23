@@ -5880,6 +5880,10 @@ function saveMeetRecEdit(memoId) {
   m.updatedAt = new Date().toISOString();
   m._pendingPush = true;
   saveMemos();
+  // 双向同步：改了日期 / 事项 → 关联的未完成待办一起改
+  try {
+    if (syncMeetToTodo(m)) { if (typeof renderTodos === 'function') renderTodos(); }
+  } catch (e) { console.warn('[meet] sync to todo failed', e); }
   _meetEditId = '';
   renderMeet();
   if (typeof renderMemos === 'function') renderMemos();
@@ -5942,6 +5946,58 @@ function syncMeetFromTodo(t) {
   } else {
     m.done = false;
   }
+  m.updatedAt = new Date().toISOString();
+  m._pendingPush = true;
+  saveMemos();
+  return true;
+}
+// ---- 双向同步（2026-12-23 用户要求）：往来改了 → 待办跟着改；待办改了 → 往来跟着改 ----
+// 铁律：只同步「还没完成」的那一边；已完成的历史记录一律不动（完成即完成）。
+// 两个方向都在各自的保存函数里调用，互不调用对方（不会来回改写）。
+// 把「人名：事项」/「人名（项目）：事项」还原成事项本身（人名、项目往来里另有字段）
+function meetContentFromTodo(t, m, person) {
+  let s = String(t.content || '').trim();
+  const name = person ? String(person.name || '') : '';
+  if (name) {
+    const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    s = s.replace(new RegExp('^' + esc + '(?:（[^）]*）)?：\\s*'), '').trim();
+  }
+  return s;
+}
+// 往来 → 待办：日期 / 事项（含人名、项目前缀）变了，同步到关联的未完成待办
+function syncMeetToTodo(m, person) {
+  if (!m || m._deleted) return false;
+  if (_memoDone(m)) return false;          // 已发生的历史记录不反向改待办
+  if (!person && m.personId) person = personsData.find(x => x.id === m.personId) || null;
+  const now = new Date().toISOString();
+  const content = meetTodoContent(m, person);
+  const tag = m.projectId ? 'project' : 'friends';
+  let changed = false;
+  todosData.forEach(function (t) {
+    if (t._deleted || t.done) return;
+    if (!t.ref || t.ref.kind !== 'meet' || t.ref.itemId !== m.id) return;
+    let dirty = false;
+    if (m.date && t.date !== m.date) { t.date = m.date; dirty = true; }
+    if (t.content !== content) { t.content = content; dirty = true; }
+    if (t.tag !== tag) { t.tag = tag; dirty = true; }
+    if (dirty) { t.updatedAt = now; t._pendingPush = true; changed = true; }
+  });
+  if (changed) { saveTodos(); scheduleCloudPush(); }
+  return changed;
+}
+// 待办 → 往来：在待办里改了日期 / 内容 / 标签（tag→projectId 不反推），回写到关联的计划中往来记录
+function syncTodoToMeet(t) {
+  if (!t || t._deleted || t.done) return false;
+  if (!t.ref || t.ref.kind !== 'meet' || !t.ref.itemId) return false;
+  const m = memosData.find(x => x.id === t.ref.itemId);
+  if (!m || m._deleted || _memoDone(m)) return false;   // 已发生的往来记录保持原样
+  const person = m.personId ? (personsData.find(p => p.id === m.personId) || null) : null;
+  const content = meetContentFromTodo(t, m, person);
+  if (!content) return false;
+  let changed = false;
+  if (m.content !== content) { m.content = content; changed = true; }
+  if (t.date && m.date !== t.date) { m.date = t.date; changed = true; }
+  if (!changed) return false;
   m.updatedAt = new Date().toISOString();
   m._pendingPush = true;
   saveMemos();
@@ -6072,6 +6128,11 @@ function saveMemo() {
     memosData.push(rec);
   }
   saveMemos();
+  // 双向同步：从「记事本」改的往来记录，也同步到关联的未完成待办
+  try {
+    const _mm = id ? memosData.find(x => x.id === id) : null;
+    if (_mm && _mm.personId && syncMeetToTodo(_mm)) { if (typeof renderTodos === 'function') renderTodos(); }
+  } catch (e) { console.warn('[meet] sync to todo failed', e); }
   closeModal('memoModal');
   renderMemos();
   const dm = document.getElementById('netDetailModal');
@@ -13637,6 +13698,14 @@ function saveEditTodo() {
   currentTodoTag = '';
   saveTodos();
   saveAll();
+  // 双向同步：这是往来生成的待办 → 日期 / 内容改回往来（只改计划中的；已完成的记录不动）
+  try {
+    if (syncTodoToMeet(t)) {
+      const mp = document.getElementById('netMeetPane');
+      if (mp && mp.classList.contains('active')) renderMeet();
+      if (typeof renderMemos === 'function') renderMemos();
+    }
+  } catch (e) { console.warn('[meet] sync to memo failed', e); }
   renderTodos();
 }
 
@@ -15632,7 +15701,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261220a';
+  window.__BUILD__ = 'build 20261223a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
