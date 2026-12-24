@@ -1494,24 +1494,51 @@ body.touch-ui .cover-picker-help{display:block}
 .vault-meter.show{display:flex}
 .vault-meter .bar{flex:1;height:5px;border-radius:3px;background:var(--border-light);overflow:hidden}
 .vault-meter .bar i{display:block;height:100%;width:25%;border-radius:3px;background:var(--danger);transition:width .2s,background .2s}
-.vault-toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.vault-toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
 .vault-search{flex:1;min-width:150px;padding:8px 12px;font-size:13px}
-.vault-list{display:flex;flex-direction:column;gap:10px}
-.vault-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
-.vault-row1{display:flex;align-items:center;gap:8px}
-.vault-name{font-size:15px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
-.vault-url{font-size:12px;color:var(--primary);text-decoration:none;flex:0 0 auto}
-.vault-actions{display:flex;gap:2px;flex:0 0 auto}
-.vault-line{display:flex;align-items:flex-start;gap:8px;margin-top:7px;font-size:13px}
-.vault-line .k{color:var(--text-muted);font-size:12px;flex:0 0 34px;line-height:20px}
-.vault-line .v{flex:1;min-width:0;overflow-wrap:anywhere;line-height:20px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.vault-mini{border:none;background:var(--surface-hover);color:var(--text-secondary);font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:22px;flex:0 0 auto}
-.vault-mini:hover{color:var(--primary);background:var(--primary-bg)}
+.vault-list{display:flex;flex-direction:column}
+/* 分类头 */
+.vault-cat{display:flex;align-items:center;gap:4px;padding:4px 6px;margin-top:4px;background:var(--surface-hover);border:1px solid var(--border-light);border-radius:6px 6px 0 0}
+.vault-cat:first-child{margin-top:0}
+.vault-cat-caret{width:18px;text-align:center;color:var(--text-muted);font-size:11px;cursor:pointer;user-select:none;flex:0 0 auto}
+.vault-cat-name{font-size:13px;font-weight:700;cursor:pointer;min-width:0;overflow-wrap:anywhere;flex:0 1 auto}
+.vault-cat-count{font-size:11px;color:var(--text-muted);flex:0 0 auto}
+.vault-cat-ops{margin-left:auto;display:flex;gap:1px;flex:0 0 auto}
+.vault-cat-ops button{border:none;background:transparent;color:var(--text-muted);font-size:12px;line-height:1;padding:3px 6px;border-radius:5px;cursor:pointer;font-family:inherit}
+.vault-cat-ops button:hover{color:var(--primary);background:var(--primary-bg)}
+.vault-cat-empty{font-size:12px;color:var(--text-muted);padding:7px 10px;border:1px solid var(--border-light);border-top:none;border-radius:0 0 6px 6px}
+/* 条目：桌面一行五列（名称 / 账号 / 密码 / 备注 / 操作） */
+.vault-items{display:flex;flex-direction:column}
+.vault-row{display:grid;grid-template-columns:minmax(72px,.9fr) minmax(70px,1fr) 92px minmax(60px,1.3fr) auto;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--border-light);font-size:12.5px;min-height:30px}
+.vault-items .vault-row:first-child{border-radius:6px 6px 0 0}
+.vault-items .vault-row:last-child{border-radius:0 0 6px 6px}
+.vault-items .vault-row:first-child:last-child{border-radius:6px}
+.vault-cat + .vault-items .vault-row:first-child{border-top:none;border-radius:0}
+.vault-cat + .vault-items .vault-row:first-child:last-child{border-radius:0 0 6px 6px}
+.vault-row:hover{background:var(--surface-hover)}
+.vault-row .c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vault-row .c-name{font-weight:600}
+.vault-row .c-name .vault-url{color:inherit;text-decoration:none;border-bottom:1px dotted var(--primary)}
+.vault-row .c-acct{color:var(--text-secondary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;cursor:pointer}
+.vault-row .c-acct:hover{color:var(--primary)}
+.vault-row .c-pw{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text-secondary);letter-spacing:1px}
+.vault-row .c-pw.reveal{white-space:normal;overflow-wrap:anywhere;letter-spacing:0;color:var(--text)}
+.vault-row .c-note{color:var(--text-muted);font-size:11.5px}
+.vault-row .vault-actions{display:flex;gap:0;justify-self:end}
+.vault-row .vault-actions .btn-icon{width:24px;height:24px;font-size:12px}
+.vault-fields{display:contents}
 .vault-empty{text-align:center;color:var(--text-muted);font-size:13px;padding:36px 12px;border:1px dashed var(--border);border-radius:12px}
 .vault-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:11px;color:var(--text-muted)}
 @media (max-width:768px){
   .vault-gate{margin-top:2vh;padding:22px 16px 18px}
   .vault-toolbar .btn{min-height:36px}
+  .vault-row{grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;padding:5px 6px;min-height:0}
+  .vault-row .c-name{grid-row:1;grid-column:1}
+  .vault-row .vault-actions{grid-row:1;grid-column:2}
+  .vault-fields{grid-column:1/-1;display:flex;gap:8px;align-items:center;min-width:0}
+  .vault-fields .c{flex:0 1 auto}
+  .vault-fields .c-note{flex:1 1 0;text-align:right}
+  .vault-row .c-pw{letter-spacing:0}
 }
 /* ===== 健康页顶部标签 + 用药/健康理念 ===== */
 .health-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
@@ -3196,8 +3223,9 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       <!-- 已解锁：列表 -->
       <div id="vaultBody" style="display:none">
         <div class="vault-toolbar">
-          <input type="search" class="form-input vault-search" id="vaultSearch" placeholder="搜索名称 / 账号 / 备注" autocomplete="off" oninput="renderVaultList()">
+          <input type="search" class="form-input vault-search" id="vaultSearch" placeholder="搜索名称 / 账号 / 备注 / 分类" autocomplete="off" oninput="renderVaultList()">
           <button class="btn btn-primary btn-sm" onclick="openVaultModal()">＋ 新增</button>
+          <button class="btn btn-ghost btn-sm" onclick="vaultAddCat()">＋ 分类</button>
           <button class="btn btn-ghost btn-sm" onclick="lockVault()">🔒 锁定</button>
         </div>
         <div class="vault-list" id="vaultList"></div>
@@ -3466,6 +3494,11 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       <div class="form-group">
         <label class="form-label">名称</label>
         <input type="text" class="form-input" id="vaultName" placeholder="如：招商银行 / 苹果账号" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">分类</label>
+        <input type="text" class="form-input" id="vaultCat" list="vaultCatList" placeholder="可选：如 金融 / 购物 / 工作（输入新名字即新建）" autocomplete="off" onfocus="vaultFillCatList()">
+        <datalist id="vaultCatList"></datalist>
       </div>
       <div class="form-group">
         <label class="form-label">账号</label>
@@ -7841,7 +7874,9 @@ const VAULT_ITER = 600000;
 const VAULT_AAD = 'lifelog-vault-v1';
 const VAULT_AUTO_LOCK_MS = 5 * 60 * 1000;
 let _vaultKey = null;         // CryptoKey，仅内存
-let _vaultItems = null;       // 解密后的记录数组，仅内存
+let _vaultItems = null;       // 解密后的记录数组，仅内存（每条含 cat 分类名，'' = 未分类）
+let _vaultCats = [];          // 分类名数组，顺序即手动顺序（同样只存在密文里）
+let _vaultCollapsed = {};     // 折叠状态：{ 分类名: true }，仅内存（不落盘，避免泄漏分类名）
 let _vaultLoadedAt = '';      // _vaultItems 对应密文记录的 updatedAt
 let _vaultAwayAt = 0;         // 离开密码库 / 切后台的时刻
 let _vaultRevealId = '';      // 当前明文显示密码的那条
@@ -7869,9 +7904,10 @@ async function vaultDeriveKey(pw, saltBytes, iter) {
     base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
   );
 }
-async function vaultEncryptWith(key, items) {
+// 明文体：v2 = { v:2, items:[...], cats:[分类名...] }；兼容旧版纯数组（无分类）
+async function vaultEncryptWith(key, payload) {
   var iv = crypto.getRandomValues(new Uint8Array(12));
-  var data = new TextEncoder().encode(JSON.stringify(items));
+  var data = new TextEncoder().encode(JSON.stringify(payload));
   var ct = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: iv, additionalData: new TextEncoder().encode(VAULT_AAD) },
     key, data
@@ -7883,8 +7919,23 @@ async function vaultDecryptRecord(rec, key) {
     { name: 'AES-GCM', iv: _vunb64(rec.iv), additionalData: new TextEncoder().encode(VAULT_AAD) },
     key, _vunb64(rec.ct)
   );
-  var arr = JSON.parse(new TextDecoder().decode(pt));
-  return Array.isArray(arr) ? arr : [];
+  var parsed = JSON.parse(new TextDecoder().decode(pt));
+  if (Array.isArray(parsed)) return { items: parsed, cats: [] };
+  return {
+    items: Array.isArray(parsed && parsed.items) ? parsed.items : [],
+    cats: Array.isArray(parsed && parsed.cats) ? parsed.cats : []
+  };
+}
+// 把条目里出现、但不在分类表里的分类补进表尾（老数据升级 / 手改数据都用得上）
+function vaultNormalizeCats() {
+  var cats = Array.isArray(_vaultCats) ? _vaultCats.slice() : [];
+  var seen = {};
+  cats.forEach(function(c) { seen[c] = 1; });
+  (_vaultItems || []).forEach(function(it) {
+    var c = String((it && it.cat) || '').trim();
+    if (c && !seen[c]) { seen[c] = 1; cats.push(c); }
+  });
+  _vaultCats = cats;
 }
 // 主密码强度（0 太弱 / 1 弱 / 2 一般 / 3 强）
 function vaultPwStrength(pw) {
@@ -7941,7 +7992,8 @@ async function vaultRefreshIfStale() {
   var rec = vaultRecord();
   if (!rec || rec.updatedAt === _vaultLoadedAt) return false;
   try {
-    _vaultItems = await vaultDecryptRecord(rec, _vaultKey);
+    var dec = await vaultDecryptRecord(rec, _vaultKey);
+    _vaultItems = dec.items; _vaultCats = dec.cats; vaultNormalizeCats();
     _vaultLoadedAt = rec.updatedAt || '';
     return true;
   } catch (e) {
@@ -8004,10 +8056,10 @@ async function vaultSubmit() {
     try {
       var salt = crypto.getRandomValues(new Uint8Array(16));
       var key = await vaultDeriveKey(pw, salt, VAULT_ITER);
-      var enc = await vaultEncryptWith(key, []);
+      var enc = await vaultEncryptWith(key, { v: 2, items: [], cats: [] });
       var now = new Date().toISOString();
       var next = { id: 'vault_main', v: 1, kdf: 'PBKDF2-SHA256', iter: VAULT_ITER, salt: _vb64(salt), iv: enc.iv, ct: enc.ct, createdAt: now, updatedAt: now, _pendingPush: true };
-      _vaultKey = key; _vaultItems = []; _vaultLoadedAt = now; _vaultAwayAt = 0;
+      _vaultKey = key; _vaultItems = []; _vaultCats = []; _vaultCollapsed = {}; _vaultLoadedAt = now; _vaultAwayAt = 0;
       vaultData = [next];
       DB.set('vault', vaultData); scheduleCloudPush();
       if (pwEl) pwEl.value = '';
@@ -8022,8 +8074,10 @@ async function vaultSubmit() {
   _vaultBusy = true; if (btn) { btn.disabled = true; btn.textContent = '解密中…'; }
   try {
     var key2 = await vaultDeriveKey(pw, _vunb64(rec.salt), rec.iter || VAULT_ITER);
-    var items = await vaultDecryptRecord(rec, key2);
-    _vaultKey = key2; _vaultItems = items; _vaultLoadedAt = rec.updatedAt || ''; _vaultAwayAt = 0;
+    var dec = await vaultDecryptRecord(rec, key2);
+    _vaultKey = key2; _vaultItems = dec.items; _vaultCats = dec.cats; _vaultCollapsed = {};
+    vaultNormalizeCats();
+    _vaultLoadedAt = rec.updatedAt || ''; _vaultAwayAt = 0;
     if (pwEl) pwEl.value = '';
     renderVault();
     toast('已解锁');
@@ -8033,7 +8087,7 @@ async function vaultSubmit() {
   } finally { _vaultBusy = false; if (btn) { btn.disabled = false; btn.textContent = '解锁'; } }
 }
 function vaultLockNow() {
-  _vaultKey = null; _vaultItems = null; _vaultLoadedAt = ''; _vaultRevealId = ''; _vaultAwayAt = 0;
+  _vaultKey = null; _vaultItems = null; _vaultCats = []; _vaultCollapsed = {}; _vaultLoadedAt = ''; _vaultRevealId = ''; _vaultAwayAt = 0;
   try { closeModal('vaultModal'); closeModal('vaultPwModal'); } catch (e) {}
   var list = document.getElementById('vaultList'); if (list) list.innerHTML = '';
   var gate = document.getElementById('vaultGate'); if (gate) gate.style.display = '';
@@ -8063,42 +8117,129 @@ function vaultReset() {
   toast('密码库已重置');
 }
 
-// ---- 解锁后的列表 ----
+// ---- 解锁后的列表（分类分组 + 折叠 + 分类手动排序）----
+var VAULT_UNCAT = '__uncat__';   // 折叠状态里「未分类」的 key（分类名不会取这个值）
+function vaultRowHtml(it) {
+  var reveal = _vaultRevealId === it.id;
+  var pwTxt = reveal ? escapeHtml(it.password || '') : (it.password ? '••••••••' : '');
+  var safeUrl = /^https?:\/\//i.test(it.url || '') ? it.url : '';
+  var id = escapeHtml(it.id);
+  var nameHtml = safeUrl
+    ? '<a class="vault-url" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer" title="打开网址">' + escapeHtml(it.name || '(未命名)') + '</a>'
+    : escapeHtml(it.name || '(未命名)');
+  return '<div class="vault-row">' +
+    '<span class="c c-name" title="' + escapeHtml(it.name || '') + '">' + nameHtml + '</span>' +
+    '<span class="vault-fields">' +
+      '<span class="c c-acct"' + (it.account ? ' title="点击复制账号" onclick="vaultCopy(\'account\',\'' + id + '\')"' : '') + '>' + escapeHtml(it.account || '') + '</span>' +
+      '<span class="c c-pw' + (reveal ? ' reveal' : '') + '">' + pwTxt + '</span>' +
+      '<span class="c c-note" title="' + escapeHtml(it.note || '') + '">' + escapeHtml(it.note || '') + '</span>' +
+    '</span>' +
+    '<span class="vault-actions">' +
+      (it.password ? '<button class="btn-icon" onclick="vaultToggleReveal(\'' + id + '\')" title="' + (reveal ? '隐藏密码' : '显示密码') + '">' + (reveal ? '🙈' : '👁') + '</button>' : '') +
+      (it.password ? '<button class="btn-icon" onclick="vaultCopy(\'password\',\'' + id + '\')" title="复制密码">📋</button>' : '') +
+      '<button class="btn-icon" onclick="openVaultModal(\'' + id + '\')" title="编辑">✏️</button>' +
+      '<button class="btn-icon" onclick="deleteVaultItem(\'' + id + '\')" title="删除">🗑️</button>' +
+    '</span>' +
+  '</div>';
+}
 function renderVaultList() {
   var list = document.getElementById('vaultList');
   if (!list) return;
   var items = _vaultItems || [];
+  var cats = _vaultCats || [];
   var q = ((document.getElementById('vaultSearch') || {}).value || '').trim().toLowerCase();
-  var shown = items.filter(function(it) {
+  var hit = function(it) {
     if (!q) return true;
-    return [it.name, it.account, it.note, it.url].some(function(x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
+    return [it.name, it.account, it.note, it.url, it.cat].some(function(x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
+  };
+  if (!items.length && !cats.length) { list.innerHTML = '<div class="vault-empty">还没有记录，点右上角「＋ 新增」添加第一条。</div>'; return; }
+  var rowsHtml = function(arr) {
+    var s = '';
+    arr.slice().sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); }).forEach(function(it) { s += vaultRowHtml(it); });
+    return s;
+  };
+  var groups = cats.map(function(c, i) {
+    return { cat: c, idx: i, items: items.filter(function(it) { return (it.cat || '') === c && hit(it); }) };
   });
-  shown.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
-  if (!items.length) { list.innerHTML = '<div class="vault-empty">还没有记录，点右上角「＋ 新增」添加第一条。</div>'; return; }
-  if (!shown.length) { list.innerHTML = '<div class="vault-empty">没有匹配「' + escapeHtml(q) + '」的记录。</div>'; return; }
+  var uncat = items.filter(function(it) { return !it.cat || cats.indexOf(it.cat) < 0; }).filter(hit);
+  var matched = uncat.length;
+  groups.forEach(function(g) { matched += g.items.length; });
+  if (q && !matched) { list.innerHTML = '<div class="vault-empty">没有匹配「' + escapeHtml(q) + '」的记录。</div>'; return; }
   var h = '';
-  shown.forEach(function(it) {
-    var reveal = _vaultRevealId === it.id;
-    var pwTxt = reveal ? escapeHtml(it.password || '') : (it.password ? '••••••••' : '');
-    var safeUrl = /^https?:\/\//i.test(it.url || '') ? it.url : '';
-    h += '<div class="vault-item">' +
-      '<div class="vault-row1">' +
-        '<span class="vault-name">' + escapeHtml(it.name || '(未命名)') + '</span>' +
-        (safeUrl ? '<a class="vault-url" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer">打开</a>' : '') +
-        '<span class="vault-actions">' +
-          '<button class="btn-icon" onclick="openVaultModal(\'' + escapeHtml(it.id) + '\')" title="编辑">✏️</button>' +
-          '<button class="btn-icon" onclick="deleteVaultItem(\'' + escapeHtml(it.id) + '\')" title="删除">🗑️</button>' +
-        '</span>' +
-      '</div>' +
-      (it.account ? '<div class="vault-line"><span class="k">账号</span><span class="v">' + escapeHtml(it.account) + '</span>' +
-        '<button class="vault-mini" onclick="vaultCopy(\'account\',\'' + escapeHtml(it.id) + '\')">复制</button></div>' : '') +
-      (it.password ? '<div class="vault-line"><span class="k">密码</span><span class="v">' + pwTxt + '</span>' +
-        '<button class="vault-mini" onclick="vaultToggleReveal(\'' + escapeHtml(it.id) + '\')">' + (reveal ? '隐藏' : '显示') + '</button>' +
-        '<button class="vault-mini" onclick="vaultCopy(\'password\',\'' + escapeHtml(it.id) + '\')">复制</button></div>' : '') +
-      (it.note ? '<div class="vault-line"><span class="k">备注</span><span class="v" style="white-space:pre-wrap">' + escapeHtml(it.note) + '</span></div>' : '') +
+  groups.forEach(function(g) {
+    var collapsed = !q && !!_vaultCollapsed[g.cat];   // 搜索时强制展开
+    h += '<div class="vault-cat">' +
+      '<span class="vault-cat-caret" onclick="vaultCatToggle(' + g.idx + ')" title="展开/折叠">' + (collapsed ? '▸' : '▾') + '</span>' +
+      '<span class="vault-cat-name" onclick="vaultCatToggle(' + g.idx + ')">' + escapeHtml(g.cat) + '</span>' +
+      '<span class="vault-cat-count">' + g.items.length + '</span>' +
+      '<span class="vault-cat-ops">' +
+        (g.idx > 0 ? '<button onclick="vaultCatMove(' + g.idx + ',-1)" title="上移">↑</button>' : '') +
+        (g.idx < cats.length - 1 ? '<button onclick="vaultCatMove(' + g.idx + ',1)" title="下移">↓</button>' : '') +
+        '<button onclick="vaultCatRename(' + g.idx + ')" title="重命名">✎</button>' +
+        '<button onclick="vaultCatDel(' + g.idx + ')" title="删除分类">✕</button>' +
+      '</span>' +
     '</div>';
+    if (!collapsed) h += '<div class="vault-items">' + (g.items.length ? rowsHtml(g.items) : '<div class="vault-cat-empty">（空）</div>') + '</div>';
   });
+  // 未分类：没有建过分类时不显示表头（保持老版本的干净列表）；有分类时固定在最后
+  if (uncat.length || (cats.length && q)) {
+    if (cats.length) {
+      var cUn = !q && !!_vaultCollapsed[VAULT_UNCAT];
+      h += '<div class="vault-cat">' +
+        '<span class="vault-cat-caret" onclick="vaultCatToggle(-1)">' + (cUn ? '▸' : '▾') + '</span>' +
+        '<span class="vault-cat-name" onclick="vaultCatToggle(-1)">未分类</span>' +
+        '<span class="vault-cat-count">' + uncat.length + '</span>' +
+      '</div>';
+      if (!cUn) h += '<div class="vault-items">' + (uncat.length ? rowsHtml(uncat) : '<div class="vault-cat-empty">（空）</div>') + '</div>';
+    } else {
+      h += '<div class="vault-items">' + rowsHtml(uncat) + '</div>';
+    }
+  }
   list.innerHTML = h;
+}
+function vaultCatToggle(idx) {
+  var key = (idx >= 0) ? ((_vaultCats || [])[idx] || '') : VAULT_UNCAT;
+  _vaultCollapsed[key] = !_vaultCollapsed[key];
+  renderVaultList();
+}
+function vaultAddCat() {
+  if (!_vaultKey) return;
+  var name = (prompt('新分类名称') || '').trim();
+  if (!name) return;
+  var cats = (_vaultCats || []).slice();
+  if (cats.indexOf(name) >= 0) { toast('已有同名分类'); return; }
+  cats.push(name);
+  vaultPersist((_vaultItems || []).slice(), cats).then(function(ok) { if (ok) { renderVaultList(); toast('已添加分类「' + name + '」'); } });
+}
+function vaultCatMove(idx, dir) {
+  var cats = (_vaultCats || []).slice();
+  var j = idx + dir;
+  if (idx < 0 || j < 0 || j >= cats.length) return;
+  var tmp = cats[idx]; cats[idx] = cats[j]; cats[j] = tmp;
+  vaultPersist((_vaultItems || []).slice(), cats).then(function(ok) { if (ok) renderVaultList(); });
+}
+function vaultCatRename(idx) {
+  var cats = (_vaultCats || []).slice();
+  var old = cats[idx];
+  if (!old) return;
+  var name = (prompt('把分类「' + old + '」改成', old) || '').trim();
+  if (!name || name === old) return;
+  if (cats.indexOf(name) >= 0) { toast('已有同名分类'); return; }
+  cats[idx] = name;
+  var items = (_vaultItems || []).map(function(it) { return it.cat === old ? Object.assign({}, it, { cat: name }) : it; });
+  if (_vaultCollapsed[old]) { _vaultCollapsed[name] = true; delete _vaultCollapsed[old]; }
+  vaultPersist(items, cats).then(function(ok) { if (ok) renderVaultList(); });
+}
+function vaultCatDel(idx) {
+  var cats = (_vaultCats || []).slice();
+  var old = cats[idx];
+  if (!old) return;
+  var n = (_vaultItems || []).filter(function(it) { return it.cat === old; }).length;
+  if (!confirm('删除分类「' + old + '」？' + (n ? '其中 ' + n + ' 条记录会移到「未分类」。' : ''))) return;
+  cats.splice(idx, 1);
+  var items = (_vaultItems || []).map(function(it) { return it.cat === old ? Object.assign({}, it, { cat: '' }) : it; });
+  delete _vaultCollapsed[old];
+  vaultPersist(items, cats).then(function(ok) { if (ok) renderVaultList(); });
 }
 function vaultToggleReveal(id) { _vaultRevealId = (_vaultRevealId === id) ? '' : id; renderVaultList(); }
 function vaultCopy(kind, id) {
@@ -8130,6 +8271,8 @@ function openVaultModal(id) {
   document.getElementById('vaultItemId').value = it ? it.id : '';
   document.getElementById('vaultModalTitle').textContent = it ? '编辑记录' : '添加记录';
   document.getElementById('vaultName').value = it ? (it.name || '') : '';
+  vaultFillCatList();
+  document.getElementById('vaultCat').value = it ? (it.cat || '') : '';
   document.getElementById('vaultAccount').value = it ? (it.account || '') : '';
   var pwEl = document.getElementById('vaultPassword');
   pwEl.value = it ? (it.password || '') : '';
@@ -8140,6 +8283,11 @@ function openVaultModal(id) {
   document.getElementById('vaultModal').classList.add('active');
   setTimeout(function() { var el = document.getElementById('vaultName'); if (el) el.focus(); }, 80);
 }
+function vaultFillCatList() {
+  var dl = document.getElementById('vaultCatList');
+  if (!dl) return;
+  dl.innerHTML = (_vaultCats || []).map(function(c) { return '<option value="' + escapeHtml(c) + '"></option>'; }).join('');
+}
 function vaultEyeToggle() {
   var pwEl = document.getElementById('vaultPassword');
   var eye = document.getElementById('vaultPwEye');
@@ -8148,10 +8296,11 @@ function vaultEyeToggle() {
   pwEl.type = show ? 'text' : 'password';
   if (eye) eye.textContent = show ? '隐藏' : '显示';
 }
-async function vaultPersist(items) {
+async function vaultPersist(items, cats) {
   if (!_vaultKey) return false;
+  if (cats === undefined || cats === null) cats = _vaultCats || [];
   try {
-    var enc = await vaultEncryptWith(_vaultKey, items);
+    var enc = await vaultEncryptWith(_vaultKey, { v: 2, items: items, cats: cats });
     var prev = vaultRecord() || {};
     var now = new Date().toISOString();
     var next = Object.assign({}, prev, {
@@ -8162,6 +8311,7 @@ async function vaultPersist(items) {
     if (!next.createdAt) next.createdAt = now;
     vaultData = [next];
     _vaultItems = items;
+    _vaultCats = cats;
     _vaultLoadedAt = now;
     DB.set('vault', vaultData);
     scheduleCloudPush();
@@ -8176,20 +8326,23 @@ async function saveVaultItem() {
   var password = document.getElementById('vaultPassword').value;
   var url = document.getElementById('vaultUrl').value.trim();
   var note = document.getElementById('vaultNote').value.trim();
+  var cat = (document.getElementById('vaultCat').value || '').trim();
   if (!name) { toast('请填写名称'); document.getElementById('vaultName').focus(); return; }
   if (!account && !password) { toast('账号和密码至少填一个'); return; }
   var id = document.getElementById('vaultItemId').value;
   var now = new Date().toISOString();
   var items = (_vaultItems || []).slice();
+  var cats = (_vaultCats || []).slice();
+  if (cat && cats.indexOf(cat) < 0) cats.push(cat);   // 输入了新分类名 → 自动建分类（排在最后）
   if (id) {
     var idx = items.findIndex(function(x) { return x.id === id; });
     if (idx < 0) { toast('这条记录已不存在'); return; }
-    items[idx] = Object.assign({}, items[idx], { name: name, account: account, password: password, url: url, note: note, updatedAt: now });
+    items[idx] = Object.assign({}, items[idx], { name: name, account: account, password: password, url: url, note: note, cat: cat, updatedAt: now });
   } else {
-    items.push({ id: uid(), name: name, account: account, password: password, url: url, note: note, createdAt: now, updatedAt: now });
+    items.push({ id: uid(), name: name, account: account, password: password, url: url, note: note, cat: cat, createdAt: now, updatedAt: now });
   }
   _vaultBusy = true;
-  var ok = await vaultPersist(items);
+  var ok = await vaultPersist(items, cats);
   _vaultBusy = false;
   if (!ok) return;
   closeModal('vaultModal');
@@ -8230,7 +8383,7 @@ async function saveVaultNewPw() {
     catch (e) { toast('当前主密码不正确'); return; }
     var salt = crypto.getRandomValues(new Uint8Array(16));
     var newKey = await vaultDeriveKey(np, salt, VAULT_ITER);
-    var enc = await vaultEncryptWith(newKey, _vaultItems || []);
+    var enc = await vaultEncryptWith(newKey, { v: 2, items: _vaultItems || [], cats: _vaultCats || [] });
     var now = new Date().toISOString();
     var next = Object.assign({}, rec, { v: 1, iter: VAULT_ITER, salt: _vb64(salt), iv: enc.iv, ct: enc.ct, updatedAt: now, _pendingPush: true });
     _vaultKey = newKey; _vaultLoadedAt = now;
@@ -16301,7 +16454,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261224a';
+  window.__BUILD__ = 'build 20261224b';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
