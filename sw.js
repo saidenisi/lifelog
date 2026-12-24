@@ -9,7 +9,7 @@
  * BUILD 必须与 lifelog.html 里的 build 号完全一致（deploy-lifelog.js 会强制校验，
  * 不一致直接拒绝部署）。每次部署换一个新缓存名，activate 时清掉旧的 lifelog-* 缓存。
  */
-const BUILD = '20261224b';
+const BUILD = '20261224c';
 const CACHE = 'lifelog-' + BUILD;
 const BASE = new URL('./', self.location).href;
 const HTML_URL = BASE + 'lifelog.html';
@@ -98,14 +98,18 @@ async function networkFirst(req) {
   // 注意只跳过「写」，仍然保留「断网回退缓存」——否则断网时救援页会白屏。
   const isRescueNav = /[?&]nosw=1\b/.test(new URL(req.url).search);
   try {
-    const fresh = await fetch(req);
+    const cached = await caches.match(HTML_URL);
+    const controller = new AbortController();
+    const timer = cached ? setTimeout(() => controller.abort(), 3500) : null;
+    let fresh;
+    try { fresh = await fetch(req, { signal: controller.signal }); }
+    finally { if (timer !== null) clearTimeout(timer); }
     if (fresh && fresh.ok) {
       // 不 await：先让页面开始渲染，缓存副本在后台写（避免等整份 HTML 下载完才显示）
       if (!isRescueNav) cacheHtml(fresh.clone());
       return fresh;
     }
-    // 服务端返回错误页（如 Pages 构建空窗期）→ 优先给缓存里可用的那一版
-    const cached = await caches.match(HTML_URL);
+    // 服务端返回错误页 → 优先给缓存里可用的那一版
     return cached || fresh;
   } catch (err) {
     const cached = await caches.match(HTML_URL);

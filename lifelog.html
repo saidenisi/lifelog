@@ -1532,13 +1532,9 @@ body.touch-ui .cover-picker-help{display:block}
 @media (max-width:768px){
   .vault-gate{margin-top:2vh;padding:22px 16px 18px}
   .vault-toolbar .btn{min-height:36px}
-  .vault-row{grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;padding:5px 6px;min-height:0}
-  .vault-row .c-name{grid-row:1;grid-column:1}
-  .vault-row .vault-actions{grid-row:1;grid-column:2}
-  .vault-fields{grid-column:1/-1;display:flex;gap:8px;align-items:center;min-width:0}
-  .vault-fields .c{flex:0 1 auto}
-  .vault-fields .c-note{flex:1 1 0;text-align:right}
-  .vault-row .c-pw{letter-spacing:0}
+  .vault-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,65px) minmax(0,1fr) auto;gap:4px;padding:3px 5px;min-height:34px}
+  .vault-row .c-pw{letter-spacing:0;white-space:nowrap}
+  .vault-row .vault-actions .btn-icon{width:22px;height:28px}
 }
 /* ===== 健康页顶部标签 + 用药/健康理念 ===== */
 .health-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
@@ -2811,7 +2807,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <!-- ===== 月度调仓清单（C 方案：红利低波50%+沪深300 50%，动量 close[t-10]/close[t-20]-1，剔除容诚，全满仓，每月初自动推送） ===== -->
+      <!-- ===== 月度调仓清单（C 方案：中证红利(000922)50%+沪深300 50%，动量 close[t-10]/close[t-20]-1，剔除容诚，全满仓，每月初自动推送） ===== -->
       <div class="card mb-16">
         <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div class="card-title">🧾 月度调仓清单 <span style="font-size:11px;font-weight:400;color:var(--text-muted)">C 方案 · 全满仓 · 调仓日收盘打分 → 次日开盘执行</span></div>
@@ -3004,7 +3000,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         <div class="card">
           <div class="card-header"><div class="card-title">📦 数据导出</div></div>
           <div class="card-body">
-            <p class="text-sm text-muted mb-16">将所有数据导出为 JSON 文件备份到本地</p>
+            <p class="text-sm text-muted mb-16">将数据导出为 JSON 文件。密码库保留加密，其他数据未加密，请妥善保管。</p>
             <button class="btn btn-primary" onclick="exportAllData()">📥 导出全部数据</button>
           </div>
         </div>
@@ -3013,6 +3009,16 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
           <div class="card-body">
             <p class="text-sm text-muted mb-16">从 JSON 备份文件恢复数据</p>
             <input type="file" id="importFile" class="file-input-sr" accept=".json,application/json" onchange="importData(event)">
+            <label for="vaultRestoreFile" class="btn btn-ghost btn-sm">单独恢复密码库</label>
+            <input type="file" id="vaultRestoreFile" class="file-input-sr" accept=".json,application/json" onchange="openVaultRestore(event)">
+            <dialog id="vaultRestoreDialog" aria-label="验证密码库备份">
+              <form id="vaultRestoreForm">
+                <label for="vaultRestorePw">输入备份对应的主密码</label>
+                <input type="password" id="vaultRestorePw" class="form-input" required autocomplete="off">
+                <button type="submit" class="btn btn-primary">验证并恢复</button>
+                <button type="button" class="btn btn-ghost" onclick="document.getElementById('vaultRestoreDialog').close()">取消</button>
+              </form>
+            </dialog>
             <!-- 用原生 label 触发：已安装的 PWA / 安卓 WebView 里，JS 的 input.click() 可能被静默忽略 -->
             <label class="btn btn-ghost" for="importFile" style="cursor:pointer">📤 选择文件导入</label>
           </div>
@@ -3026,6 +3032,19 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
         <div class="card-body">
           <div id="sysStatusBody" style="display:none"></div>
+          <details class="mt-16" id="cloudLoginPanel">
+            <summary>云同步登录</summary>
+            <form id="cloudLoginForm">
+              <p class="text-sm text-muted">使用 LifeLog 应用账号登录云同步，不是密码库主密码。退出登录不会删除本机记录。</p>
+              <label for="cloudLoginEmail">邮箱</label>
+              <input id="cloudLoginEmail" type="email" class="form-input" autocomplete="username" required>
+              <label for="cloudLoginPassword">登录密码</label>
+              <input id="cloudLoginPassword" type="password" class="form-input" autocomplete="current-password" required>
+              <button class="btn btn-primary btn-sm" type="submit">登录云同步</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="cloudLogout" hidden>退出本机登录</button>
+              <p id="cloudLoginStatus" role="status" class="text-sm text-muted"></p>
+            </form>
+          </details>
           <div class="text-sm text-muted" style="margin-top:10px;font-size:11px;line-height:1.6">
             任何功能异常，先看这一屏：版本号、是否跑在主屏壳里、上次同步/备份多久前、有没有没推上去的改动。
           </div>
@@ -4290,8 +4309,8 @@ const DB = {
   set(key, val) {
     // 无痕/隐私模式下 localStorage 可能抛异常（配额0或禁用），吞掉以免中断同步流程；
     // 数据仍在内存中，云端同步不受影响。
-    try { localStorage.setItem('lifelog_'+key, JSON.stringify(val)); }
-    catch (e) { console.warn('[DB] localStorage 写入失败('+key+')，继续使用内存数据:', e.message); }
+    try { localStorage.setItem('lifelog_'+key, JSON.stringify(val)); return true; }
+    catch (e) { console.warn('[DB] localStorage 写入失败('+key+'):', e.message); return false; }
   }
 };
 
@@ -4670,10 +4689,13 @@ let _pullErrors = 0; // 记录最近一次拉取失败条数，供实时订阅�
 
 // 原生 fetch 直接调 Supabase REST API，不依赖 supabase-js SDK（SDK 从外部 CDN 加载，
 // 手机端若 CDN 加载失败会导致整个同步瘫痪、一直用本地旧缓存）。
-function supabaseFetch(method, path, body, signal) {
+async function supabaseFetch(method, path, body, signal) {
+  const authEpoch = cloudAuthEpoch;
+  var token = await cloudSyncToken();
+  if (authEpoch !== cloudAuthEpoch) throw new Error('sync session changed');
   var headers = {
     'apikey': SUPABASE_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_KEY,
+    'Authorization': 'Bearer ' + token,
     'Content-Type': 'application/json'
   };
   // on_conflict=id 的 upsert 必须配合该 Prefer 头，否则对已存在的集合返回 409
@@ -4717,33 +4739,40 @@ function supabaseFetchRetry(method, path, body, tries, deadline) {
 }
 
 // ==== Supabase Storage / RPC（原生 fetch，已移除 supabase-js SDK 以减小体积约 208KB）====
-function storageUpload(bucket, path, blob, contentType) {
+async function storageUpload(bucket, path, blob, contentType) {
+  const token = await cloudSyncToken().catch(() => null);
+  if (!token) return { data: null, error: { message: '请先登录云同步' } };
   return fetch(SUPABASE_URL + '/storage/v1/object/' + bucket + '/' + path, {
     method: 'POST',
-    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': contentType || 'image/jpeg', 'x-upsert': 'false' },
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token, 'Content-Type': contentType || 'image/jpeg', 'x-upsert': 'false' },
     body: blob
   }).then(function(r) {
     if (r.ok) return { data: { path: path }, error: null };
     return r.json().then(function(e) { return { data: null, error: e }; }).catch(function() { return { data: null, error: { message: 'HTTP ' + r.status } }; });
   });
 }
-function storageRemove(bucket, path) {
+async function storageRemove(bucket, path) {
+  const token = await cloudSyncToken().catch(() => null);
+  if (!token) return false;
   return fetch(SUPABASE_URL + '/storage/v1/object/' + bucket + '/' + path, {
     method: 'DELETE',
-    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
   }).then(function(r) { return r.ok; }).catch(function() { return false; });
 }
-function storageList(bucket, prefix, limit) {
+async function storageList(bucket, prefix, limit) {
+  const token = await cloudSyncToken().catch(() => null);
+  if (!token) return [];
   return fetch(SUPABASE_URL + '/storage/v1/object/list/' + bucket, {
     method: 'POST',
-    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ prefix: prefix || '', limit: limit || 1000, offset: 0, sortBy: { column: 'name', order: 'asc' } })
   }).then(function(r) { return r.json(); }).catch(function() { return []; });
 }
-function rpcCall(fn, payload) {
+async function rpcCall(fn, payload) {
+  const token = await cloudSyncToken();
   return fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
     method: 'POST',
-    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify(payload || {})
   }).then(function(r) { return r.json(); });
 }
@@ -4752,6 +4781,130 @@ function rpcCall(fn, payload) {
 function initSupabase() { return true; }
 function tryInitSupabase(maxRetries, callback) { if (callback) callback(true); }
 
+// 云同步凭据只保留在当前页面内存；旧版兼容模式不使用这些凭据。
+let cloudSession = null;
+let cloudRefresh = null;
+let cloudLoginRequired = false;
+let cloudAuthEpoch = 0;
+try { cloudLoginRequired = localStorage.getItem('lifelog_cloud_login_required') === '1'; } catch (_) {}
+function cloudStoreSession(data) {
+  if (!data || typeof data.access_token !== 'string' || !data.access_token ||
+      typeof data.refresh_token !== 'string' || !data.refresh_token || !(Number(data.expires_in) > 0)) throw new Error('invalid session');
+  cloudSession = { access: data.access_token, refresh: data.refresh_token, expires: Date.now() + Number(data.expires_in) * 1000 };
+}
+function cloudSyncToken() {
+  if (!cloudSession) return cloudLoginRequired ? Promise.reject(new Error('login required')) : Promise.resolve(SUPABASE_KEY);
+  if (cloudSession.expires > Date.now() + 60000) return Promise.resolve(cloudSession.access);
+  if (cloudRefresh) return cloudRefresh;
+  const previous = cloudSession;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  cloudRefresh = fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+    method: 'POST', cache: 'no-store', signal: ctrl.signal,
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: previous.refresh })
+  }).then(async res => {
+    if (cloudSession !== previous) throw new Error('session changed');
+    if (!res.ok) {
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        cloudAuthEpoch++;
+        cloudSession = null;
+        document.getElementById('cloudLogout').hidden = true;
+        document.getElementById('cloudLoginStatus').textContent = '云同步登录已过期，请重新登录。本机记录仍保留。';
+        setSyncStatus('请重新登录云同步', 'offline');
+      }
+      throw new Error('refresh failed');
+    }
+    const data = await res.json();
+    if (cloudSession !== previous) throw new Error('session changed');
+    cloudStoreSession(data);
+    return cloudSession.access;
+  }).finally(() => { clearTimeout(timer); cloudRefresh = null; });
+  return cloudRefresh;
+}
+(function initCloudLoginCheck() {
+  var form = document.getElementById('cloudLoginForm');
+  var status = document.getElementById('cloudLoginStatus');
+  var password = document.getElementById('cloudLoginPassword');
+  var running = false;
+  if (!form) return;
+  var logout = document.getElementById('cloudLogout');
+  if (cloudLoginRequired) status.textContent = '请登录以恢复云同步。本机数据仍可使用。';
+  logout.addEventListener('click', function() {
+    cloudAuthEpoch++;
+    cloudSession = null;
+    logout.hidden = true;
+    status.textContent = '已退出，云同步暂停；本机记录未删除。';
+    setSyncStatus('请登录云同步', 'offline');
+  });
+  form.addEventListener('submit', async function(event) {
+    event.preventDefault();
+    if (running) return;
+    if (location.protocol !== 'https:' || __RESCUE_MODE__) {
+      status.textContent = '请在 HTTPS 版 LifeLog 验证登录，不要在本地文件输入正式密码。';
+      password.value = '';
+      return;
+    }
+    running = true;
+    var button = form.querySelector('button');
+    button.disabled = true;
+    var loginEpoch = cloudAuthEpoch;
+    var credentials = { email: document.getElementById('cloudLoginEmail').value.trim(), password: password.value };
+    password.value = '';
+    status.textContent = '正在登录…';
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, 12000);
+    try {
+      var response = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST', cache: 'no-store', signal: controller.signal,
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(credentials)
+      });
+      if (!response.ok) {
+        status.textContent = response.status === 400 || response.status === 401 ? '登录未通过，请检查应用账号、密码和确认状态。' : '登录服务暂不可用，请稍后重试。';
+        return;
+      }
+      var session = await response.json();
+      if (!session || typeof session.access_token !== 'string' || !session.access_token) throw new Error('no access token');
+      var owner = await fetch(SUPABASE_URL + '/rest/v1/rpc/lifelog_is_owner_v1', {
+        method: 'POST', cache: 'no-store', signal: controller.signal,
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      if (!owner.ok || (await owner.json()) !== true) {
+        status.textContent = '尚未通过 LifeLog 所有者校验，现有同步模式未切换。';
+        return;
+      }
+      var probe = await fetch(SUPABASE_URL + '/rest/v1/lifelog_data?select=id&limit=1', {
+        cache: 'no-store', signal: controller.signal,
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token }
+      });
+      var rows = probe.ok ? await probe.json() : null;
+      if (!Array.isArray(rows) || !rows.length) {
+        status.textContent = '账号已验证，但没有读到 LifeLog 数据。未切换同步模式。';
+        return;
+      }
+      if (typeof session.refresh_token !== 'string' || !session.refresh_token || !(Number(session.expires_in) > 0)) {
+        throw new Error('incomplete session');
+      }
+      if (loginEpoch !== cloudAuthEpoch) return;
+      localStorage.setItem('lifelog_cloud_login_required', '1');
+      cloudLoginRequired = true;
+      cloudAuthEpoch++;
+      cloudStoreSession(session);
+      logout.hidden = false;
+      status.textContent = '已登录云同步。刷新或关闭页面后需重新登录。';
+      if (_pullInFlight) _cloudPullAfterLogin = true;
+      else void pullAllFromCloud();
+    } catch (_) {
+      status.textContent = '验证未完成，请检查网络后重试。';
+    } finally {
+      clearTimeout(timer);
+      credentials.password = '';
+      button.disabled = false;
+      running = false;
+    }
+  });
+})();
 function syncStatusEl() { return document.getElementById('syncStatus'); }
 
 function setSyncStatus(text, cls) {
@@ -4785,6 +4938,7 @@ var __RESCUE_MODE__ = (function(){ try { return /[?&]rescue=1\b/.test(location.s
 // 改名备份后清空，随后正常拉取会用云端数据重建本地 —— 用于「某台设备带着旧数据反复覆盖云端」。
 // 只影响参数点名的集合，其余集合完全不动；旧本地数据会以 lifelog_<key>_backup_<时间> 保留。
 var _pullInFlight = false;
+var _cloudPullAfterLogin = false;
 var _pullRetryTimer = null;
 var _pullFailStreak = 0;
 
@@ -4801,18 +4955,23 @@ function schedulePullRetry() {
 
 async function pullAllFromCloud() {
   if (__RESCUE_MODE__) { setSyncStatus('抢救模式（仅本地，未联网）', 'online'); return; }
+  if (cloudLoginRequired && !cloudSession) { setSyncStatus('请在数据管理登录云同步', 'offline'); return; }
   // 防重入：定时拉取（5 分钟）与切回页面拉取可能撞在一起，两轮同时跑会互相抢连接、
   // 让本来慢的链路更慢（看起来就是「一直转圈」）。
   if (_pullInFlight) return;
   _pullInFlight = true;
   try {
-    await _pullAllFromCloudInner();
+    await _pullAllFromCloudInner(cloudAuthEpoch);
   } finally {
     _pullInFlight = false;
+    if (_cloudPullAfterLogin) {
+      _cloudPullAfterLogin = false;
+      if (cloudSession) setTimeout(pullAllFromCloud, 0);
+    }
   }
 }
 
-async function _pullAllFromCloudInner() {
+async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
   // 整轮拉取的总预算：到点就收手，没拉完的留给后台补拉。
   // 只加重试不设上限的后果（2026-12-09 实际踩到）：网络差时「每次 5 秒 × 3 次 × 5 批」最坏近两分钟，
   // 界面只有一句「拉取中...」，用户看到的就是卡住。所以：预算内尽量拉、超了就先显示本地数据。
@@ -4866,6 +5025,7 @@ async function _pullAllFromCloudInner() {
   var truncated = false;
   for (var bi = 0; bi < keysToPull.length; bi += PULL_BATCH_SIZE) {
     // 超预算就停手：已拉到的照常合并显示，没拉到的下一轮（或后台补拉）继续，绝不干等
+    if (authEpoch !== cloudAuthEpoch) return;
     if (bi > 0 && Date.now() >= pullDeadline) { truncated = true; break; }
     var batchKeys = keysToPull.slice(bi, bi + PULL_BATCH_SIZE);
     if (keysToPull.length > PULL_BATCH_SIZE) {
@@ -4878,6 +5038,7 @@ async function _pullAllFromCloudInner() {
     }));
     settled = settled.concat(Array.prototype.slice.call(batchSettled));
   }
+  if (authEpoch !== cloudAuthEpoch) return;
   if (settled.length < keysToPull.length) truncated = true;
 
   settled.forEach(function(r, i) {
@@ -4938,7 +5099,10 @@ async function _pullAllFromCloudInner() {
       case 'rebalance': rebalanceData = merged; break;
       case 'hlState': hlStateData = merged; break;
       case 'goals': goalsData = merged; break;
-      case 'vault': vaultData = merged; break;
+      case 'vault':
+        vaultData = merged;
+        if (_vaultKey && !vaultRecord()) vaultLockNow();
+        break;
     }
     DB.set(key, merged);
     if (cloudMeta[key] != null) localMeta[key] = cloudMeta[key];
@@ -5157,10 +5321,13 @@ function renderSystemStatus() {
 // Push all local data to cloud
 async function pushAllToCloud() {
   if (__RESCUE_MODE__) return;
+  if (cloudLoginRequired && !cloudSession) { setSyncStatus('请在数据管理登录云同步', 'offline'); return; }
   if (__RESYNC_KEYS__.length) { setSyncStatus('强制同步模式：只拉不推 ✅', 'online'); return; }
+  const authEpoch = cloudAuthEpoch;
   setSyncStatus('上传中...', 'syncing');
   var errors = 0;
   for (var i = 0; i < SYNC_KEYS.length; i++) {
+    if (authEpoch !== cloudAuthEpoch) return;
     var key = SYNC_KEYS[i];
     try {
       var localValue = key === 'rates' ? exchangeRates : DB.get(key);
@@ -5173,8 +5340,10 @@ async function pushAllToCloud() {
       if (key !== 'rates') {
         try {
           var cloudResp = await supabaseFetchRetry('GET', '/rest/v1/lifelog_data?id=eq.' + encodeURIComponent(key) + '&select=data');
+          if (authEpoch !== cloudAuthEpoch) return;
           if (cloudResp.ok) {
             var arr = await cloudResp.json();
+            if (authEpoch !== cloudAuthEpoch) return;
             var cloudData = (arr && arr.length) ? arr[0].data : null;
             if (cloudData) {
               localValue = mergeRecords(cloudData, localValue || [], 'push');
@@ -5217,9 +5386,11 @@ async function pushAllToCloud() {
           return copy;
         });
       }
+      if (authEpoch !== cloudAuthEpoch) return;
       var resp = await supabaseFetch('POST', '/rest/v1/lifelog_data?on_conflict=id',
         { id: key, data: uploadValue, updated_at: new Date().toISOString() }
       );
+      if (authEpoch !== cloudAuthEpoch) return;
       if (!resp.ok) {
         errors++; console.warn('[Sync] push error', key, resp.status);
       } else if (Array.isArray(localValue)) {
@@ -5230,6 +5401,7 @@ async function pushAllToCloud() {
       }
     } catch(e) { errors++; console.warn('[Sync] push failed', key, e); }
   }
+  if (authEpoch !== cloudAuthEpoch) return;
   if (!errors) markSynced();
   setSyncStatus(errors ? '上传失败 ⚠️' : '已同步 ✅', errors ? 'error' : 'synced');
   // 失败自动重试一次（网络抖动常见），避免删除/修改没同步到云端、其它端看到旧数据
@@ -5278,6 +5450,8 @@ window.addEventListener('pagehide', _iosFlush);
 document.addEventListener('visibilitychange', function () { if (document.hidden) _iosFlush(); });
 
 function flushPushKeepalive() {
+  if (cloudLoginRequired && (!cloudSession || cloudSession.expires <= Date.now() + 5000)) return;
+  const token = cloudSession ? cloudSession.access : SUPABASE_KEY;
   // ⚠️ 这里是「绕过 setSyncStatus/pushAllToCloud 的直连写入」，必须自己带守卫：
   // 只拉不推(?resync=) 与 抢救模式(?rescue=1) 的会话绝不允许写云端，否则「只拉不推」形同虚设。
   if (__RESCUE_MODE__ || __RESYNC_KEYS__.length) return;
@@ -5303,7 +5477,7 @@ function flushPushKeepalive() {
         keepalive: true,
         headers: {
           'apikey': SUPABASE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'Authorization': 'Bearer ' + token,
           'Content-Type': 'application/json',
           'Prefer': 'resolution=merge-duplicates,return=minimal'
         },
@@ -7812,19 +7986,52 @@ function refreshGoalEmpty(which) {
   if (!ed) return;
   ed.classList.toggle('is-empty', !ed.textContent.trim() && !ed.querySelector('img'));
 }
+// 云端与导入的富文本仅保留编辑器支持的元素和格式，不信任原始 HTML。
+function cleanGoalHtml(value) {
+  const template = document.createElement('template');
+  template.innerHTML = typeof value === 'string' ? value : '';
+  const allowed = new Set(['DIV','P','BR','B','STRONG','I','EM','U','S','STRIKE','SPAN','FONT','UL','OL','LI','BLOCKQUOTE','A','IMG']);
+  const drop = new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','TEMPLATE','SVG','MATH']);
+  const output = document.createElement('div');
+  function copy(from, to) {
+    for (const node of from.childNodes) {
+      if (node.nodeType === 3) { to.appendChild(document.createTextNode(node.data)); continue; }
+      if (node.nodeType !== 1 || drop.has(node.tagName) || node.namespaceURI !== 'http://www.w3.org/1999/xhtml') continue;
+      if (!allowed.has(node.tagName)) { copy(node, to); continue; }
+      const el = document.createElement(node.tagName.toLowerCase());
+      if (node.tagName === 'A' || node.tagName === 'IMG') {
+        const attr = node.tagName === 'A' ? 'href' : 'src';
+        const raw = (node.getAttribute(attr) || '').trim();
+        if (/^https?:\/\//i.test(raw) || (attr === 'src' && /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(raw))) el.setAttribute(attr, raw);
+        if (attr === 'src' && !el.hasAttribute('src')) continue;
+        if (attr === 'href') { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+        else el.alt = node.getAttribute('alt') || '';
+      }
+      const color = node.style.color || (node.tagName === 'FONT' ? node.getAttribute('color') : '');
+      if (color) el.style.color = color;
+      if (node.style.fontWeight) el.style.fontWeight = node.style.fontWeight;
+      if (node.style.fontStyle) el.style.fontStyle = node.style.fontStyle;
+      if (node.style.textDecorationLine) el.style.textDecorationLine = node.style.textDecorationLine;
+      copy(node, el);
+      to.appendChild(el);
+    }
+  }
+  copy(template.content, output);
+  return output.innerHTML;
+}
 // 编辑器空时存 ''（不然会存个 <br>，占位提示就出不来了）
 function goalHtmlOf(ed) {
   if (!ed) return '';
   if (!ed.textContent.trim() && !ed.querySelector('img')) return '';
-  return ed.innerHTML;
+  return cleanGoalHtml(ed.innerHTML);
 }
 function renderGoals() {
   var rec = goalsRecord();
   var g = goalEditorEl('goal'), n = goalEditorEl('now');
   if (!g || !n) return;
   // 正在编辑的编辑器绝不覆盖（同步 pull 回来触发 renderPage 时，不能把用户正在打的字冲掉）
-  if (document.activeElement !== g) g.innerHTML = rec.goalHtml || '';
-  if (document.activeElement !== n) n.innerHTML = rec.nowHtml || '';
+  if (document.activeElement !== g) g.innerHTML = cleanGoalHtml(rec.goalHtml);
+  if (document.activeElement !== n) n.innerHTML = cleanGoalHtml(rec.nowHtml);
   refreshGoalEmpty('goal'); refreshGoalEmpty('now');
   goalStamp('goal', ''); goalStamp('now', '');
 }
@@ -7882,6 +8089,10 @@ let _vaultAwayAt = 0;         // 离开密码库 / 切后台的时刻
 let _vaultRevealId = '';      // 当前明文显示密码的那条
 let _vaultGateMode = '';
 let _vaultBusy = false;
+let _vaultWriting = false;
+let _vaultEpoch = 0;
+let _vaultLockTimer = null;
+let _vaultEditVersion = null;
 
 function vaultRecord() {
   return vaultData.find(function(r) { return r && r.id === 'vault_main' && !r._deleted; }) || null;
@@ -7920,16 +8131,18 @@ async function vaultDecryptRecord(rec, key) {
     key, _vunb64(rec.ct)
   );
   var parsed = JSON.parse(new TextDecoder().decode(pt));
-  if (Array.isArray(parsed)) return { items: parsed, cats: [] };
-  return {
-    items: Array.isArray(parsed && parsed.items) ? parsed.items : [],
-    cats: Array.isArray(parsed && parsed.cats) ? parsed.cats : []
-  };
+  const payload = Array.isArray(parsed) ? { v: 2, items: parsed, cats: [] } : parsed;
+  if (!payload || payload.v !== 2 || !Array.isArray(payload.items) || !Array.isArray(payload.cats) ||
+      payload.items.some(it => !it || typeof it.id !== 'string' || !it.id) ||
+      payload.cats.some(cat => typeof cat !== 'string' || !cat)) {
+    throw new Error('Unsupported vault payload');
+  }
+  return { items: payload.items, cats: payload.cats };
 }
 // 把条目里出现、但不在分类表里的分类补进表尾（老数据升级 / 手改数据都用得上）
 function vaultNormalizeCats() {
   var cats = Array.isArray(_vaultCats) ? _vaultCats.slice() : [];
-  var seen = {};
+  var seen = Object.create(null);
   cats.forEach(function(c) { seen[c] = 1; });
   (_vaultItems || []).forEach(function(it) {
     var c = String((it && it.cat) || '').trim();
@@ -7980,25 +8193,33 @@ function renderVault() {
   gate.style.display = unlocked ? 'none' : '';
   body.style.display = unlocked ? '' : 'none';
   if (!unlocked) { vaultRenderGate(); return; }
-  renderVaultList();
-  // 云端/本地密文变了（另一台设备改过）→ 用内存里的密钥重新解密刷新
+  // 同步到新密文后先遮住旧列表，解密成功才显示新的记录。
   var rec = vaultRecord();
-  if (rec && rec.updatedAt !== _vaultLoadedAt) {
+  if (!rec) { vaultLockNow(); return; }
+  if (rec.updatedAt !== _vaultLoadedAt) {
+    document.getElementById('vaultList').textContent = '正在更新密码库…';
+    _vaultRevealId = '';
     vaultRefreshIfStale().then(function(ok) { if (ok) renderVaultList(); });
+    return;
   }
+  renderVaultList();
 }
 async function vaultRefreshIfStale() {
   if (!_vaultKey) return false;
   var rec = vaultRecord();
-  if (!rec || rec.updatedAt === _vaultLoadedAt) return false;
+  if (!rec) { vaultLockNow(); return false; }
+  if (rec.updatedAt === _vaultLoadedAt) return false;
+  var epoch = _vaultEpoch, key = _vaultKey;
   try {
-    var dec = await vaultDecryptRecord(rec, _vaultKey);
+    var dec = await vaultDecryptRecord(rec, key);
+    if (epoch !== _vaultEpoch || key !== _vaultKey || rec.ct !== (vaultRecord() || {}).ct) return false;
     _vaultItems = dec.items; _vaultCats = dec.cats; vaultNormalizeCats();
     _vaultLoadedAt = rec.updatedAt || '';
     return true;
   } catch (e) {
+    if (epoch !== _vaultEpoch || key !== _vaultKey || rec.ct !== (vaultRecord() || {}).ct) return false;
     vaultLockNow();
-    toast('密码库已在其他设备更改，请用新主密码解锁');
+    toast('密码库已在其他设备更改，请重新解锁');
     return false;
   }
 }
@@ -8044,7 +8265,7 @@ async function vaultSubmit() {
   var pwEl = document.getElementById('vaultPw');
   var pw = pwEl ? pwEl.value : '';
   if (!pw) { toast('请输入主密码'); if (pwEl) pwEl.focus(); return; }
-  var rec = vaultRecord();
+  var rec = vaultRecord(), epoch = _vaultEpoch;
   var btn = document.getElementById('vaultGateBtn');
   if (!rec) {
     // 首次：创建密码库
@@ -8059,9 +8280,12 @@ async function vaultSubmit() {
       var enc = await vaultEncryptWith(key, { v: 2, items: [], cats: [] });
       var now = new Date().toISOString();
       var next = { id: 'vault_main', v: 1, kdf: 'PBKDF2-SHA256', iter: VAULT_ITER, salt: _vb64(salt), iv: enc.iv, ct: enc.ct, createdAt: now, updatedAt: now, _pendingPush: true };
-      _vaultKey = key; _vaultItems = []; _vaultCats = []; _vaultCollapsed = {}; _vaultLoadedAt = now; _vaultAwayAt = 0;
+      if (epoch !== _vaultEpoch || vaultRecord()) return;
+      if (!DB.set('vault', [next])) { toast('本机存储失败，未创建密码库'); return; }
+      _vaultKey = key; _vaultItems = []; _vaultCats = []; _vaultCollapsed = Object.create(null); _vaultLoadedAt = now; _vaultAwayAt = 0;
       vaultData = [next];
-      DB.set('vault', vaultData); scheduleCloudPush();
+      scheduleCloudPush();
+      if (document.hidden || !document.getElementById('page-vault').classList.contains('active')) vaultOnLeave();
       if (pwEl) pwEl.value = '';
       if (pw2El) pw2El.value = '';
       renderVault();
@@ -8075,9 +8299,11 @@ async function vaultSubmit() {
   try {
     var key2 = await vaultDeriveKey(pw, _vunb64(rec.salt), rec.iter || VAULT_ITER);
     var dec = await vaultDecryptRecord(rec, key2);
-    _vaultKey = key2; _vaultItems = dec.items; _vaultCats = dec.cats; _vaultCollapsed = {};
+    if (epoch !== _vaultEpoch || rec.ct !== (vaultRecord() || {}).ct) return;
+    _vaultKey = key2; _vaultItems = dec.items; _vaultCats = dec.cats; _vaultCollapsed = Object.create(null);
     vaultNormalizeCats();
     _vaultLoadedAt = rec.updatedAt || ''; _vaultAwayAt = 0;
+    if (document.hidden || !document.getElementById('page-vault').classList.contains('active')) vaultOnLeave();
     if (pwEl) pwEl.value = '';
     renderVault();
     toast('已解锁');
@@ -8087,6 +8313,14 @@ async function vaultSubmit() {
   } finally { _vaultBusy = false; if (btn) { btn.disabled = false; btn.textContent = '解锁'; } }
 }
 function vaultLockNow() {
+  _vaultEpoch++;
+  _vaultEditVersion = null;
+  clearTimeout(_vaultLockTimer);
+  _vaultLockTimer = null;
+  document.querySelectorAll('#vaultModal input, #vaultModal textarea, #vaultPwModal input, #vaultSearch, #vaultRestorePw').forEach(function(el) { el.value = ''; });
+  document.getElementById('vaultPassword').type = 'password';
+  document.getElementById('vaultCatList').textContent = '';
+  vaultUpdateMeter('vaultNewPw', 'vaultNewMeter');
   _vaultKey = null; _vaultItems = null; _vaultCats = []; _vaultCollapsed = {}; _vaultLoadedAt = ''; _vaultRevealId = ''; _vaultAwayAt = 0;
   try { closeModal('vaultModal'); closeModal('vaultPwModal'); } catch (e) {}
   var list = document.getElementById('vaultList'); if (list) list.innerHTML = '';
@@ -8095,14 +8329,24 @@ function vaultLockNow() {
   vaultRenderGate(true);
 }
 function lockVault() { vaultLockNow(); toast('已锁定 🔒'); }
-function vaultOnLeave() { if (_vaultKey && !_vaultAwayAt) _vaultAwayAt = Date.now(); }
+function vaultOnLeave() {
+  if (!_vaultKey || _vaultAwayAt) return;
+  _vaultAwayAt = Date.now();
+  _vaultRevealId = '';
+  renderVaultList();
+  _vaultLockTimer = setTimeout(function() {
+    if (_vaultKey && _vaultAwayAt) vaultLockNow();
+  }, VAULT_AUTO_LOCK_MS);
+}
 function vaultOnEnter() {
   if (!_vaultKey || !_vaultAwayAt) return;
-  if (Date.now() - _vaultAwayAt > VAULT_AUTO_LOCK_MS) {
+  if (Date.now() - _vaultAwayAt >= VAULT_AUTO_LOCK_MS) {
     vaultLockNow();
     toast('已自动锁定，请重新输入主密码');
   } else {
     _vaultAwayAt = 0;
+    clearTimeout(_vaultLockTimer);
+    _vaultLockTimer = null;
   }
 }
 function vaultReset() {
@@ -8110,20 +8354,26 @@ function vaultReset() {
   if (!confirm('忘记主密码无法找回。继续将删除整个密码库（密文），里面的记录永久消失。确定？')) return;
   if (!confirm('再确认一次：密码库将被清空且无法恢复。')) return;
   var now = new Date().toISOString();
-  vaultData = [{ id: 'vault_main', _deleted: true, updatedAt: now, _pendingPush: true }];
-  DB.set('vault', vaultData); scheduleCloudPush();
+  var next = [{ id: 'vault_main', _deleted: true, updatedAt: now, _pendingPush: true }];
+  if (!DB.set('vault', next)) { toast('本机存储失败，密码库未重置'); return; }
+  vaultData = next;
+  scheduleCloudPush();
   vaultLockNow();
   renderVault();
   toast('密码库已重置');
 }
 
 // ---- 解锁后的列表（分类分组 + 折叠 + 分类手动排序）----
-var VAULT_UNCAT = '__uncat__';   // 折叠状态里「未分类」的 key（分类名不会取这个值）
+var VAULT_UNCAT = Symbol('uncategorized');
+function vaultCatNameOk(name) {
+  if (name === '未分类') { toast('「未分类」是系统分组，请换一个名称'); return false; }
+  return true;
+}
 function vaultRowHtml(it) {
   var reveal = _vaultRevealId === it.id;
   var pwTxt = reveal ? escapeHtml(it.password || '') : (it.password ? '••••••••' : '');
   var safeUrl = /^https?:\/\//i.test(it.url || '') ? it.url : '';
-  var id = escapeHtml(it.id);
+  var id = escapeHtml(String(it.id).replace(/[^a-zA-Z0-9_-]/g, function(ch) { return '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'); }));
   var nameHtml = safeUrl
     ? '<a class="vault-url" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer" title="打开网址">' + escapeHtml(it.name || '(未命名)') + '</a>'
     : escapeHtml(it.name || '(未命名)');
@@ -8167,6 +8417,7 @@ function renderVaultList() {
   if (q && !matched) { list.innerHTML = '<div class="vault-empty">没有匹配「' + escapeHtml(q) + '」的记录。</div>'; return; }
   var h = '';
   groups.forEach(function(g) {
+    if (q && !g.items.length) return;
     var collapsed = !q && !!_vaultCollapsed[g.cat];   // 搜索时强制展开
     h += '<div class="vault-cat">' +
       '<span class="vault-cat-caret" onclick="vaultCatToggle(' + g.idx + ')" title="展开/折叠">' + (collapsed ? '▸' : '▾') + '</span>' +
@@ -8182,7 +8433,7 @@ function renderVaultList() {
     if (!collapsed) h += '<div class="vault-items">' + (g.items.length ? rowsHtml(g.items) : '<div class="vault-cat-empty">（空）</div>') + '</div>';
   });
   // 未分类：没有建过分类时不显示表头（保持老版本的干净列表）；有分类时固定在最后
-  if (uncat.length || (cats.length && q)) {
+  if (uncat.length) {
     if (cats.length) {
       var cUn = !q && !!_vaultCollapsed[VAULT_UNCAT];
       h += '<div class="vault-cat">' +
@@ -8205,7 +8456,7 @@ function vaultCatToggle(idx) {
 function vaultAddCat() {
   if (!_vaultKey) return;
   var name = (prompt('新分类名称') || '').trim();
-  if (!name) return;
+  if (!name || !vaultCatNameOk(name)) return;
   var cats = (_vaultCats || []).slice();
   if (cats.indexOf(name) >= 0) { toast('已有同名分类'); return; }
   cats.push(name);
@@ -8223,12 +8474,15 @@ function vaultCatRename(idx) {
   var old = cats[idx];
   if (!old) return;
   var name = (prompt('把分类「' + old + '」改成', old) || '').trim();
-  if (!name || name === old) return;
+  if (!name || name === old || !vaultCatNameOk(name)) return;
   if (cats.indexOf(name) >= 0) { toast('已有同名分类'); return; }
   cats[idx] = name;
   var items = (_vaultItems || []).map(function(it) { return it.cat === old ? Object.assign({}, it, { cat: name }) : it; });
-  if (_vaultCollapsed[old]) { _vaultCollapsed[name] = true; delete _vaultCollapsed[old]; }
-  vaultPersist(items, cats).then(function(ok) { if (ok) renderVaultList(); });
+  vaultPersist(items, cats).then(function(ok) {
+    if (!ok || !_vaultKey) return;
+    if (_vaultCollapsed[old]) { _vaultCollapsed[name] = true; delete _vaultCollapsed[old]; }
+    renderVaultList();
+  });
 }
 function vaultCatDel(idx) {
   var cats = (_vaultCats || []).slice();
@@ -8238,8 +8492,11 @@ function vaultCatDel(idx) {
   if (!confirm('删除分类「' + old + '」？' + (n ? '其中 ' + n + ' 条记录会移到「未分类」。' : ''))) return;
   cats.splice(idx, 1);
   var items = (_vaultItems || []).map(function(it) { return it.cat === old ? Object.assign({}, it, { cat: '' }) : it; });
-  delete _vaultCollapsed[old];
-  vaultPersist(items, cats).then(function(ok) { if (ok) renderVaultList(); });
+  vaultPersist(items, cats).then(function(ok) {
+    if (!ok || !_vaultKey) return;
+    delete _vaultCollapsed[old];
+    renderVaultList();
+  });
 }
 function vaultToggleReveal(id) { _vaultRevealId = (_vaultRevealId === id) ? '' : id; renderVaultList(); }
 function vaultCopy(kind, id) {
@@ -8247,7 +8504,7 @@ function vaultCopy(kind, id) {
   if (!it) return;
   var text = kind === 'password' ? (it.password || '') : (it.account || '');
   if (!text) { toast('没有可复制的内容'); return; }
-  var msg = kind === 'password' ? '密码已复制' : '账号已复制';
+  var msg = kind === 'password' ? '密码已复制；锁定网页不会清空系统剪贴板' : '账号已复制';
   var fallback = function() {
     try {
       var ta = document.createElement('textarea');
@@ -8268,6 +8525,7 @@ function vaultCopy(kind, id) {
 function openVaultModal(id) {
   if (!_vaultKey) { toast('请先解锁'); return; }
   var it = id ? (_vaultItems || []).find(function(x) { return x.id === id; }) : null;
+  _vaultEditVersion = (vaultRecord() || {}).ct;
   document.getElementById('vaultItemId').value = it ? it.id : '';
   document.getElementById('vaultModalTitle').textContent = it ? '编辑记录' : '添加记录';
   document.getElementById('vaultName').value = it ? (it.name || '') : '';
@@ -8298,10 +8556,14 @@ function vaultEyeToggle() {
 }
 async function vaultPersist(items, cats) {
   if (!_vaultKey) return false;
+  if (_vaultWriting) { toast('上一项密码库操作还在保存，请稍后重试'); return false; }
+  var key = _vaultKey, epoch = _vaultEpoch, prev = vaultRecord();
+  if (!prev || prev.updatedAt !== _vaultLoadedAt) { toast('密码库版本已变化，请重新打开后再编辑'); return false; }
   if (cats === undefined || cats === null) cats = _vaultCats || [];
+  _vaultWriting = true;
   try {
-    var enc = await vaultEncryptWith(_vaultKey, { v: 2, items: items, cats: cats });
-    var prev = vaultRecord() || {};
+    var enc = await vaultEncryptWith(key, { v: 2, items: items, cats: cats });
+    if (epoch !== _vaultEpoch || key !== _vaultKey || prev.ct !== (vaultRecord() || {}).ct) return false;
     var now = new Date().toISOString();
     var next = Object.assign({}, prev, {
       id: 'vault_main', v: 1, kdf: 'PBKDF2-SHA256', iter: prev.iter || VAULT_ITER,
@@ -8309,18 +8571,23 @@ async function vaultPersist(items, cats) {
     });
     delete next._deleted;
     if (!next.createdAt) next.createdAt = now;
+    if (!DB.set('vault', [next])) { toast('本机存储失败，修改未保存，请释放空间后重试'); return false; }
     vaultData = [next];
     _vaultItems = items;
     _vaultCats = cats;
     _vaultLoadedAt = now;
-    DB.set('vault', vaultData);
     scheduleCloudPush();
     return true;
-  } catch (e) { toast('保存失败：' + ((e && e.message) || e)); return false; }
+  } catch (e) { toast('保存失败，原记录未替换'); return false; }
+  finally { _vaultWriting = false; }
 }
 async function saveVaultItem() {
   if (!_vaultKey) { toast('请先解锁'); return; }
   if (_vaultBusy) return;
+  if (_vaultEditVersion !== (vaultRecord() || {}).ct) {
+    toast('密码库已更新。本次未保存，请核对当前内容后重新编辑');
+    return;
+  }
   var name = document.getElementById('vaultName').value.trim();
   var account = document.getElementById('vaultAccount').value.trim();
   var password = document.getElementById('vaultPassword').value;
@@ -8333,7 +8600,10 @@ async function saveVaultItem() {
   var now = new Date().toISOString();
   var items = (_vaultItems || []).slice();
   var cats = (_vaultCats || []).slice();
-  if (cat && cats.indexOf(cat) < 0) cats.push(cat);   // 输入了新分类名 → 自动建分类（排在最后）
+  if (cat && cats.indexOf(cat) < 0) {
+    if (!vaultCatNameOk(cat)) return;
+    cats.push(cat);
+  }
   if (id) {
     var idx = items.findIndex(function(x) { return x.id === id; });
     if (idx < 0) { toast('这条记录已不存在'); return; }
@@ -8374,8 +8644,10 @@ async function saveVaultNewPw() {
   if (!oldPw) { toast('请输入当前主密码'); return; }
   if (np.length < 8) { toast('新主密码至少 8 位（建议 12 位以上）'); return; }
   if (np !== np2) { toast('两次输入的新主密码不一致'); return; }
-  var rec = vaultRecord(); if (!rec) return;
+  var rec = vaultRecord(); if (!rec || _vaultWriting || rec.updatedAt !== _vaultLoadedAt) return;
+  var epoch = _vaultEpoch, key = _vaultKey;
   _vaultBusy = true;
+  _vaultWriting = true;
   try {
     // 先验证旧密码（用旧盐解一次当前密文）
     var oldKey = await vaultDeriveKey(oldPw, _vunb64(rec.salt), rec.iter || VAULT_ITER);
@@ -8386,14 +8658,16 @@ async function saveVaultNewPw() {
     var enc = await vaultEncryptWith(newKey, { v: 2, items: _vaultItems || [], cats: _vaultCats || [] });
     var now = new Date().toISOString();
     var next = Object.assign({}, rec, { v: 1, iter: VAULT_ITER, salt: _vb64(salt), iv: enc.iv, ct: enc.ct, updatedAt: now, _pendingPush: true });
+    if (epoch !== _vaultEpoch || key !== _vaultKey || rec.ct !== (vaultRecord() || {}).ct) return;
+    if (!DB.set('vault', [next])) { toast('本机存储失败，仍使用原主密码'); return; }
     _vaultKey = newKey; _vaultLoadedAt = now;
     vaultData = [next];
-    DB.set('vault', vaultData); scheduleCloudPush();
+    scheduleCloudPush();
     ['vaultOldPw', 'vaultNewPw', 'vaultNewPw2'].forEach(function(k) { var el = document.getElementById(k); if (el) el.value = ''; });
     closeModal('vaultPwModal');
     toast('主密码已修改 🔐');
   } catch (e) { toast('修改失败：' + ((e && e.message) || e)); }
-  finally { _vaultBusy = false; }
+  finally { _vaultBusy = false; _vaultWriting = false; }
 }
 
 (function initVault() {
@@ -8402,12 +8676,9 @@ async function saveVaultNewPw() {
   // 切后台：记录离开时刻；回到前台：超过 5 分钟就锁
   document.addEventListener('visibilitychange', function() {
     if (document.visibilityState === 'hidden') { vaultOnLeave(); return; }
-    if (_vaultKey && _vaultAwayAt && (Date.now() - _vaultAwayAt > VAULT_AUTO_LOCK_MS)) {
-      vaultLockNow();
-      toast('已自动锁定 🔒');
-    } else { _vaultAwayAt = 0; }
     var vp = document.getElementById('page-vault');
-    if (vp && vp.classList.contains('active')) renderVault();
+    if (vp && vp.classList.contains('active')) { vaultOnEnter(); renderVault(); }
+    else if (_vaultKey && _vaultAwayAt && Date.now() - _vaultAwayAt >= VAULT_AUTO_LOCK_MS) vaultLockNow();
   });
 })();
 
@@ -11306,18 +11577,36 @@ function renderFinance() {
    MODAL HELPERS
    ============================================================ */
 function closeModal(id) {
-  document.getElementById(id).classList.remove('active');
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  if (id === 'vaultModal' || id === 'vaultPwModal') {
+    modal.querySelectorAll('input, textarea').forEach(el => { el.value = ''; });
+    if (id === 'vaultModal') {
+      _vaultEditVersion = null;
+      document.getElementById('vaultPassword').type = 'password';
+      document.getElementById('vaultCatList').textContent = '';
+    } else {
+      vaultUpdateMeter('vaultNewPw', 'vaultNewMeter');
+    }
+  }
+  modal.classList.remove('active');
 }
 // Close on overlay click
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
   overlay.addEventListener('click', e => {
-    if (e.target === overlay) overlay.classList.remove('active');
+    if (e.target === overlay) {
+      if (overlay.id === 'vaultModal' || overlay.id === 'vaultPwModal') closeModal(overlay.id);
+      else overlay.classList.remove('active');
+    }
   });
 });
 // Close on Escape
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+    document.querySelectorAll('.modal-overlay.active').forEach(m => {
+      if (m.id === 'vaultModal' || m.id === 'vaultPwModal') closeModal(m.id);
+      else m.classList.remove('active');
+    });
     document.getElementById('sidebar').classList.remove('open');
     document.getElementById('sidebarOverlay').classList.remove('active');
   }
@@ -12226,6 +12515,61 @@ function doBackupNow() {
   exportAllData();
 }
 
+let _vaultRestoreCandidate = null;
+let _vaultRestoreBusy = false;
+function openVaultRestore(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || _vaultRestoreBusy) return;
+  const reader = new FileReader();
+  reader.onerror = () => toast('无法读取备份文件');
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const rec = Array.isArray(data && data.vault) && data.vault.find(r => r && r.id === 'vault_main' && !r._deleted);
+      if (!rec || rec.v !== 1 || rec.kdf !== 'PBKDF2-SHA256' || rec.iter !== VAULT_ITER ||
+          _vunb64(rec.salt).length !== 16 || _vunb64(rec.iv).length !== 12 || _vunb64(rec.ct).length < 16) throw new Error();
+      _vaultRestoreCandidate = rec;
+      const dialog = document.getElementById('vaultRestoreDialog');
+      document.getElementById('vaultRestorePw').value = '';
+      if (!dialog.open) dialog.showModal();
+    } catch (e) { _vaultRestoreCandidate = null; toast('找不到可恢复的密码库，或备份格式不受支持'); }
+  };
+  reader.readAsText(file);
+}
+(function initVaultRestore() {
+  const dialog = document.getElementById('vaultRestoreDialog');
+  const input = document.getElementById('vaultRestorePw');
+  dialog.addEventListener('close', () => { input.value = ''; _vaultRestoreCandidate = null; });
+  document.getElementById('vaultRestoreForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const rec = _vaultRestoreCandidate;
+    if (!rec || _vaultRestoreBusy || _vaultBusy || _vaultWriting) return;
+    const before = vaultData;
+    const epoch = _vaultEpoch;
+    const pw = input.value;
+    input.value = '';
+    _vaultRestoreBusy = true;
+    try {
+      const key = await vaultDeriveKey(pw, _vunb64(rec.salt), rec.iter);
+      await vaultDecryptRecord(rec, key);
+      if (!dialog.open || _vaultRestoreCandidate !== rec || epoch !== _vaultEpoch) return;
+      if (vaultData !== before || _vaultBusy || _vaultWriting) { toast('密码库状态已变化，请重新选择备份'); return; }
+      if (!confirm('恢复将用该备份替换当前密码库并同步到其他设备。恢复后使用备份对应的主密码。是否继续？')) return;
+      if (before.length && !DB.set('vault_before_restore', before)) { toast('无法保留当前库的加密副本，已取消恢复'); return; }
+      const updatedAt = new Date().toISOString();
+      const next = [{ id: 'vault_main', v: 1, kdf: rec.kdf, iter: rec.iter, salt: rec.salt, iv: rec.iv, ct: rec.ct,
+        createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : updatedAt, updatedAt, _pendingPush: true }];
+      if (!DB.set('vault', next)) { toast('本机写入失败，当前密码库未替换'); return; }
+      vaultData = next;
+      vaultLockNow();
+      scheduleCloudPush();
+      dialog.close();
+      toast('密码库已在本机恢复，等待云端同步');
+    } catch (e) { if (dialog.open) toast('无法验证备份：主密码不正确或备份已损坏'); }
+    finally { _vaultRestoreBusy = false; }
+  });
+})();
 function importData(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -12233,7 +12577,14 @@ function importData(event) {
   reader.onload = e => {
     try {
       const data = JSON.parse(e.target.result);
-      if (!confirm('导入将覆盖现有数据，确定继续？')) return;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('invalid backup');
+      const arrays = ['fitness','sleep','medications','healthNotes','finance','accounts','stock','media','dailyNotes','todos','projects','persons','memos','habits','equityNews','rebalance','hlState','goals','vault'];
+      const has = key => Object.prototype.hasOwnProperty.call(data, key);
+      if (!arrays.some(has) && !has('rates')) throw new Error('empty backup');
+      if (arrays.some(key => has(key) && !Array.isArray(data[key]))) throw new Error('invalid collection');
+      if (has('rates') && (!data.rates || typeof data.rates !== 'object' || Array.isArray(data.rates))) throw new Error('invalid rates');
+      if (!confirm('导入将覆盖备份中包含的普通数据，不会替换当前密码库。确定继续？')) return;
+      const vaultBackup = data.vault && data.vault.find(r => r && r.id === 'vault_main' && !r._deleted);
       if (data.fitness) fitnessData = data.fitness;
       if (data.sleep) sleepData = data.sleep;
       if (data.medications) medicationsData = data.medications;
@@ -12253,15 +12604,11 @@ function importData(event) {
       if (data.rebalance) rebalanceData = data.rebalance;
       if (data.hlState) hlStateData = data.hlState;
       if (data.goals) goalsData = data.goals;
-      if (data.vault) {
-        // 导入的密码库仍是密文，需要原主密码才能解锁；标记待推送让云端也更新
-        vaultData = Array.isArray(data.vault) ? data.vault : [];
-        vaultData.forEach(function (r) { if (r && r.id === 'vault_main') { r._pendingPush = true; r.updatedAt = new Date().toISOString(); } });
-      }
+      // 普通导入保留现有密码库，避免未验证的密文覆盖。
       saveAll();
       saveAccounts();
       DB.set('rates', exchangeRates);
-      toast('数据导入成功 ✅');
+      toast(vaultBackup ? '普通数据已导入；密码库保持不变' : '数据导入成功 ✅');
         } catch(err) {
       toast('导入失败：文件格式错误 ❌');
     }
@@ -12722,7 +13069,7 @@ function deleteEquityNews(id) {
   toast('已删除');
 }
 
-// ===== 月度调仓清单（红利低波50% + 沪深300 50%，剔除容诚客户，每月初自动推送）=====
+// ===== 月度调仓清单（中证红利(000922)50% + 沪深300 50%，剔除容诚客户，每月初自动推送）=====
 // 数据集合 rebalance：每条 = 一期清单 { id, month, rebalanceDay, capital, regime, weight, lvdiv[], hs300[], note }
 function renderRebalance() {
   var wrap = document.getElementById('rebalanceWrap');
@@ -12753,7 +13100,7 @@ function renderRebalance() {
         '<span style="margin-left:auto;font-size:12px;color:var(--text-muted)">点击展开/收起</span>' +
       '</div>' +
       '<div class="rb-body" id="rb-body-' + escapeHtml(r.id) + '"' + openAttr + '>' +
-        buildRebalanceTable(r, 'lvdiv', '红利低波') +
+        buildRebalanceTable(r, 'lvdiv', '中证红利') +
         buildRebalanceTable(r, 'hs300', '沪深300') +
         (r.execNote ? '<div class="text-muted" style="font-size:12px;margin-top:6px">⏱ ' + escapeHtml(r.execNote) + '</div>' : '') +
         (r.note ? '<div class="text-muted" style="font-size:12px;margin-top:4px">' + escapeHtml(r.note) + '</div>' : '') +
@@ -14600,6 +14947,7 @@ let stockSearchTimer = null;
 
 function searchStock(keyword) {
   clearTimeout(stockSearchTimer);
+  stockLookupVersion++;
   if (!keyword || keyword.trim().length < 1) {
     document.getElementById('stockSearchDropdown').style.display = 'none';
     return;
@@ -14630,16 +14978,39 @@ async function tryHkCandidate(code) {
   return { name: '港股 hk' + code + ' (手动添加)', code: 'hk' + code, type: 'hk', market: '' };
 }
 
-function doSearchStock(keyword) {
-  // Use Sina suggest API via script tag injection
-  const varName = 'suggestdata_' + Date.now();
-  const url = `https://suggest3.sinajs.cn/suggest/type=11,12,13,14,15,16,17,18,21,22,23,24,25,26&key=${encodeURIComponent(keyword)}&name=${varName}`;
-  const script = document.createElement('script');
-  script.src = url;
-  script.charset = 'GBK';
-  script.onload = async () => {
-    document.body.removeChild(script);
-    const raw = window[varName];
+let stockLookupVersion = 0;
+function readStockSuggestion(keyword) {
+  return new Promise(resolve => {
+    const frame = document.createElement('iframe');
+    const name = 'suggestdata_lifelog';
+    const url = 'https://suggest3.sinajs.cn/suggest/type=11,12,13,14,15,16,17,18,21,22,23,24,25,26&key=' + encodeURIComponent(keyword) + '&name=' + name;
+    frame.hidden = true;
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.referrerPolicy = 'no-referrer';
+    function finish(value) {
+      clearTimeout(timer);
+      window.removeEventListener('message', receive);
+      frame.remove();
+      resolve(value);
+    }
+    function receive(event) {
+      if (event.source !== frame.contentWindow || event.origin !== 'null' || !event.data || event.data.kind !== 'lifelog-stock-suggest') return;
+      const value = event.data.value;
+      finish(typeof value === 'string' && value.length <= 100000 ? value : null);
+    }
+    const timer = setTimeout(() => finish(null), 4500);
+    window.addEventListener('message', receive);
+    frame.srcdoc = '<meta charset="utf-8">' +
+      '<scr' + 'ipt src="' + escapeHtml(url) + '" charset="GBK"></scr' + 'ipt>' +
+      '<scr' + 'ipt>parent.postMessage({kind:"lifelog-stock-suggest",value:window.' + name + '},"*");</scr' + 'ipt>';
+    document.body.appendChild(frame);
+  });
+}
+async function doSearchStock(keyword) {
+  const version = ++stockLookupVersion;
+  const raw = await readStockSuggestion(keyword);
+  if (version !== stockLookupVersion) return;
+  if (raw) {
 
     // For 5-digit numeric keywords: try HK stock via Tencent (Sina rarely indexes HK stocks)
     // tryHkCandidate always returns a candidate (manual fallback if Tencent has no data)
@@ -14648,18 +15019,7 @@ function doSearchStock(keyword) {
       hkItem = await tryHkCandidate(keyword);
     }
 
-    if (!raw) {
-      // No Sina results
-      if (hkItem) {
-        showStockSearchResults([hkItem]);
-      } else if (/^[a-zA-Z]{1,6}$/.test(keyword)) {
-        showStockSearchResults([{ name: '美股 ' + keyword.toUpperCase(), code: 'us' + keyword.toUpperCase(), type: 'us', market: '' }]);
-      } else {
-        document.getElementById('stockSearchDropdown').style.display = 'none';
-      }
-      return;
-    }
-    delete window[varName];
+    if (version !== stockLookupVersion) return;
     // Parse Sina suggest format: "field0,type,code,marketCode,name,..."
     const items = raw.split(';').filter(s => s).map(s => {
       const parts = s.split(',');
@@ -14682,12 +15042,11 @@ function doSearchStock(keyword) {
       }
     }
     showStockSearchResults(items);
-  };
-  script.onerror = async () => {
-    document.body.removeChild(script);
-    // Fallback: try HK quote for 5-digit, or treat as direct code entry
+  } else {
+    // 查询不可用时仍可直接用股票代码添加。
     if (/^\d{5}$/.test(keyword)) {
       const hkItem = await tryHkCandidate(keyword);
+      if (version !== stockLookupVersion) return;
       showStockSearchResults(hkItem ? [hkItem] : [{ name: '手动输入', code: 'hk' + keyword, type: '', market: '' }]);
     } else if (/^\d{6}$/.test(keyword)) {
       const prefix = keyword.startsWith('6') || keyword.startsWith('5') || keyword.startsWith('9') ? 'sh' : 'sz';
@@ -14697,8 +15056,7 @@ function doSearchStock(keyword) {
     } else {
       document.getElementById('stockSearchDropdown').style.display = 'none';
     }
-  };
-  document.body.appendChild(script);
+  }
 }
 
 function showStockSearchResults(items) {
@@ -14708,12 +15066,21 @@ function showStockSearchResults(items) {
     dropdown.style.display = 'block';
     return;
   }
-  dropdown.innerHTML = items.slice(0, 10).map((it, i) =>
-    `<div class="stock-search-item" onclick="selectStockSearch('${it.code}','${it.name}')">
-      <span style="font-weight:600">${it.name}</span>
-      <span class="text-muted" style="margin-left:8px">${it.code}</span>
-    </div>`
-  ).join('');
+  dropdown.textContent = '';
+  items.slice(0, 10).forEach(it => {
+    const row = document.createElement('div');
+    const name = document.createElement('span');
+    const code = document.createElement('span');
+    row.className = 'stock-search-item';
+    name.style.fontWeight = '600';
+    code.className = 'text-muted';
+    code.style.marginLeft = '8px';
+    name.textContent = it.name;
+    code.textContent = it.code;
+    row.append(name, code);
+    row.addEventListener('click', () => selectStockSearch(it.code, it.name));
+    dropdown.appendChild(row);
+  });
   dropdown.style.display = 'block';
 }
 
@@ -16454,7 +16821,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261224b';
+  window.__BUILD__ = 'build 20261224c';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
