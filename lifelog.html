@@ -1480,6 +1480,39 @@ body.touch-ui .cover-picker-help{display:block}
   .goal-editor{min-height:36vh;padding:10px 12px}
   .goal-tool-btn{min-height:30px;padding:4px 8px}
 }
+/* ===== 密码库（主密码加密）===== */
+.vault-gate{max-width:440px;margin:6vh auto 0;padding:28px 24px 22px;text-align:center}
+.vault-lock-ico{font-size:34px;line-height:1;margin-bottom:10px}
+.vault-gate-title{font-size:17px;font-weight:800;margin-bottom:6px}
+.vault-gate-desc{font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:16px}
+.vault-form{display:flex;flex-direction:column;gap:10px;text-align:left}
+.vault-form .form-input{padding:10px 12px}
+.vault-gate-btn{width:100%;justify-content:center}
+.vault-note{font-size:11px;line-height:1.6;color:var(--text-muted);background:var(--surface-hover);border:1px solid var(--border-light);border-radius:8px;padding:7px 10px}
+.vault-link{background:none;border:none;color:var(--primary);font-size:12px;cursor:pointer;padding:4px 0;font-family:inherit;text-decoration:underline;align-self:center}
+.vault-meter{display:none;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:var(--text-muted)}
+.vault-meter.show{display:flex}
+.vault-meter .bar{flex:1;height:5px;border-radius:3px;background:var(--border-light);overflow:hidden}
+.vault-meter .bar i{display:block;height:100%;width:25%;border-radius:3px;background:var(--danger);transition:width .2s,background .2s}
+.vault-toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.vault-search{flex:1;min-width:150px;padding:8px 12px;font-size:13px}
+.vault-list{display:flex;flex-direction:column;gap:10px}
+.vault-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.vault-row1{display:flex;align-items:center;gap:8px}
+.vault-name{font-size:15px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
+.vault-url{font-size:12px;color:var(--primary);text-decoration:none;flex:0 0 auto}
+.vault-actions{display:flex;gap:2px;flex:0 0 auto}
+.vault-line{display:flex;align-items:flex-start;gap:8px;margin-top:7px;font-size:13px}
+.vault-line .k{color:var(--text-muted);font-size:12px;flex:0 0 34px;line-height:20px}
+.vault-line .v{flex:1;min-width:0;overflow-wrap:anywhere;line-height:20px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.vault-mini{border:none;background:var(--surface-hover);color:var(--text-secondary);font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:22px;flex:0 0 auto}
+.vault-mini:hover{color:var(--primary);background:var(--primary-bg)}
+.vault-empty{text-align:center;color:var(--text-muted);font-size:13px;padding:36px 12px;border:1px dashed var(--border);border-radius:12px}
+.vault-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:11px;color:var(--text-muted)}
+@media (max-width:768px){
+  .vault-gate{margin-top:2vh;padding:22px 16px 18px}
+  .vault-toolbar .btn{min-height:36px}
+}
 /* ===== 健康页顶部标签 + 用药/健康理念 ===== */
 .health-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
 .health-tab{flex:1;min-width:70px;text-align:center;padding:8px 6px;border-radius:9px;font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all .15s;white-space:nowrap}
@@ -2440,6 +2473,9 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         <span class="icon">🎯</span><span>目标与现状</span>
       </div>
       <div class="nav-label">工具</div>
+      <div class="nav-item" data-page="vault">
+        <span class="icon">🔐</span><span>密码库</span>
+      </div>
       <div class="nav-item" data-page="export">
         <span class="icon">📦</span><span>数据管理</span>
       </div>
@@ -3126,6 +3162,52 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
     </div>
 
+    <!-- ===== 密码库（主密码端到端加密，仅本页受保护） ===== -->
+    <div class="page" id="page-vault">
+      <div class="page-header">
+        <div>
+          <div class="page-title">密码库</div>
+          <div class="page-subtitle">本机加密 · 主密码解锁</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="mobile-menu-btn" id="mobileMenuBtn11">☰</button>
+        </div>
+      </div>
+
+      <!-- 未解锁：设置 / 输入主密码 -->
+      <div class="card vault-gate" id="vaultGate">
+        <div class="vault-lock-ico" id="vaultLockIco">🔐</div>
+        <div class="vault-gate-title" id="vaultGateTitle">输入主密码</div>
+        <div class="vault-gate-desc" id="vaultGateDesc">密码库已加密，输入主密码才能查看。</div>
+        <div class="vault-form">
+          <input type="password" class="form-input" id="vaultPw" placeholder="主密码" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();vaultSubmit();}">
+          <div id="vaultPwConfirmWrap" style="display:none">
+            <input type="password" class="form-input" id="vaultPw2" placeholder="再输一次主密码" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();vaultSubmit();}">
+            <div class="vault-meter" id="vaultPwMeter"></div>
+          </div>
+          <button class="btn btn-primary vault-gate-btn" id="vaultGateBtn" onclick="vaultSubmit()">解锁</button>
+          <div class="vault-note" id="vaultGateNote"></div>
+          <button class="vault-link" id="vaultResetBtn" style="display:none" onclick="vaultReset()">忘记主密码？</button>
+        </div>
+      </div>
+
+      <!-- 已解锁：列表 -->
+      <div id="vaultBody" style="display:none">
+        <div class="vault-toolbar">
+          <input type="search" class="form-input vault-search" id="vaultSearch" placeholder="搜索名称 / 账号 / 备注" autocomplete="off" oninput="renderVaultList()">
+          <button class="btn btn-primary btn-sm" onclick="openVaultModal()">＋ 新增</button>
+          <button class="btn btn-ghost btn-sm" onclick="lockVault()">🔒 锁定</button>
+        </div>
+        <div class="vault-list" id="vaultList"></div>
+        <div class="vault-foot">
+          <span>记录以 AES-256-GCM 加密后保存，主密码不会上传</span>
+          <button class="vault-link" onclick="openVaultPwModal()">改主密码</button>
+        </div>
+      </div>
+    </div>
+
   </main>
 </div>
 
@@ -3368,6 +3450,76 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       <button class="btn btn-ghost" onclick="clearMeetPlan()">清除计划</button>
       <button class="btn btn-ghost" onclick="closeModal('meetPlanModal')">取消</button>
       <button class="btn btn-primary" onclick="saveMeetPlan()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 密码库：添加/编辑记录 Modal -->
+<div class="modal-overlay" id="vaultModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title" id="vaultModalTitle">添加记录</div>
+      <button class="btn-icon" onclick="closeModal('vaultModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="vaultItemId">
+      <div class="form-group">
+        <label class="form-label">名称</label>
+        <input type="text" class="form-input" id="vaultName" placeholder="如：招商银行 / 苹果账号" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">账号</label>
+        <input type="text" class="form-input" id="vaultAccount" placeholder="用户名 / 卡号 / 手机号" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="form-group">
+        <label class="form-label">密码</label>
+        <div style="display:flex;gap:8px">
+          <input type="password" class="form-input" id="vaultPassword" placeholder="密码" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0">
+          <button type="button" class="btn btn-ghost btn-sm" id="vaultPwEye" onclick="vaultEyeToggle()">显示</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">网址</label>
+        <input type="url" class="form-input" id="vaultUrl" placeholder="可选，如 https://example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">备注</label>
+        <textarea class="form-textarea" id="vaultNote" placeholder="可选：取款密码、U 盾位置、绑定手机…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('vaultModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveVaultItem()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 密码库：修改主密码 Modal -->
+<div class="modal-overlay" id="vaultPwModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title">修改主密码</div>
+      <button class="btn-icon" onclick="closeModal('vaultPwModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">当前主密码</label>
+        <input type="password" class="form-input" id="vaultOldPw" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">新主密码（至少 8 位）</label>
+        <input type="password" class="form-input" id="vaultNewPw" autocomplete="off" oninput="vaultUpdateMeter('vaultNewPw','vaultNewMeter')">
+        <div class="vault-meter" id="vaultNewMeter"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">再输一次新主密码</label>
+        <input type="password" class="form-input" id="vaultNewPw2" autocomplete="off">
+      </div>
+      <div class="vault-note" style="border:none;padding:0;margin:0">改完后其他设备需要用新密码解锁，旧密码立即失效。数据不会丢失。</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('vaultPwModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveVaultNewPw()">确认修改</button>
     </div>
   </div>
 </div>
@@ -4178,6 +4330,8 @@ let rebalanceData = DB.get('rebalance') || [];
 let hlStateData = DB.get('hlState') || [];
 // 「目标与现状」页：固定一条记录（id='goals_main'），左右两栏存富文本 HTML
 let goalsData = DB.get('goals') || [];
+// 密码库：固定一条 id='vault_main'，整个记录只有密文（PBKDF2 盐 + AES-GCM iv/ct），明文只在内存
+let vaultData = DB.get('vault') || [];
 // 项目手动排序：单独一条极小的记录，只存 id 顺序（不碰项目本身的内容/时间戳，零风险）
 let projOrderData = DB.get('projOrder') || [];
 let netTab = 'project';
@@ -4470,6 +4624,7 @@ function saveAll() {
   DB.set('memos', memosData);
   DB.set('hlState', hlStateData);
   DB.set('goals', goalsData);
+  DB.set('vault', vaultData);
   // Trigger background cloud sync (debounced)
   scheduleCloudPush();
 }
@@ -4477,7 +4632,7 @@ function saveAll() {
 // ===== Cloud Sync (Supabase) =====
 const SUPABASE_URL = 'https://naazilvdmqsbwtlhlhkk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qgdOr6NGtOkYTlCf0X2vZQ_tXfsbFco';
-const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews', 'goals', 'rebalance'];
+const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews', 'goals', 'rebalance', 'vault'];
 let _pullErrors = 0; // 记录最近一次拉取失败条数，供实时订阅状态判断，避免错误状态被覆盖
 
 // 原生 fetch 直接调 Supabase REST API，不依赖 supabase-js SDK（SDK 从外部 CDN 加载，
@@ -4750,6 +4905,7 @@ async function _pullAllFromCloudInner() {
       case 'rebalance': rebalanceData = merged; break;
       case 'hlState': hlStateData = merged; break;
       case 'goals': goalsData = merged; break;
+      case 'vault': vaultData = merged; break;
     }
     DB.set(key, merged);
     if (cloudMeta[key] != null) localMeta[key] = cloudMeta[key];
@@ -5009,6 +5165,7 @@ async function pushAllToCloud() {
                 case 'rebalance': rebalanceData = localValue; break;
                 case 'hlState': hlStateData = localValue; break;
                 case 'goals': goalsData = localValue; break;
+                case 'vault': vaultData = localValue; break;
               }
               DB.set(key, localValue);
             }
@@ -7511,6 +7668,10 @@ let lifeTab = 'daily';   // 点「生活」时记住上次看的二级页
 function navigate(page) {
   if (page === 'life') page = (LIFE_PAGES.indexOf(lifeTab) >= 0 ? lifeTab : 'daily');
   if (LIFE_PAGES.indexOf(page) >= 0) lifeTab = page;
+  // 密码库：离开时记下离开时刻（5 分钟后回来要重新解锁）；回来时若超时则锁定
+  var _wasVault = !!(document.getElementById('page-vault') && document.getElementById('page-vault').classList.contains('active'));
+  if (page !== 'vault' && _wasVault && typeof vaultOnLeave === 'function') vaultOnLeave();
+  if (page === 'vault' && typeof vaultOnEnter === 'function') vaultOnEnter();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -7546,6 +7707,7 @@ var NAV_ICONS = {
   network:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   life:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
   goals:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  vault:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
   export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v8l-9 5-9-5V8l9-5 9 5Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>'
 };
 function applyNavIcons() {
@@ -7588,6 +7750,7 @@ var PAGE_SUBTITLES = {
   todos:'今天 ' + todayStr() + ' 的待办',
   network:'项目 · 人脉 · 往来 · 记事本',
   goals:'目标 · 现状',
+  vault:'本机加密 · 主密码解锁',
   export:'备份 · 同步 · 系统状态'
 };
 function applyPageSubtitle(page) {
@@ -7668,6 +7831,433 @@ function goalsClear(which) {
   onGoalInput(which);
 }
 
+// ===== 密码库（2026-12-24 新增；主密码端到端加密，只保护本页）=====
+// 数据：vault 集合固定一条 id='vault_main'：{v, kdf, iter, salt, iv, ct, updatedAt}
+//   salt = 16 字节随机盐；iv = 12 字节随机；ct = AES-256-GCM 密文（明文是 items 数组的 JSON）
+//   密钥 = PBKDF2-HMAC-SHA256(主密码, salt, 600000) → AES-GCM 256。
+// 铁律：主密码与派生密钥绝不落盘/不上传（只在 JS 内存）；localStorage 与云端只有密文。
+// 忘记主密码 = 无法恢复（没有后门）；只保护本页，其它模块仍是明文。
+const VAULT_ITER = 600000;
+const VAULT_AAD = 'lifelog-vault-v1';
+const VAULT_AUTO_LOCK_MS = 5 * 60 * 1000;
+let _vaultKey = null;         // CryptoKey，仅内存
+let _vaultItems = null;       // 解密后的记录数组，仅内存
+let _vaultLoadedAt = '';      // _vaultItems 对应密文记录的 updatedAt
+let _vaultAwayAt = 0;         // 离开密码库 / 切后台的时刻
+let _vaultRevealId = '';      // 当前明文显示密码的那条
+let _vaultGateMode = '';
+let _vaultBusy = false;
+
+function vaultRecord() {
+  return vaultData.find(function(r) { return r && r.id === 'vault_main' && !r._deleted; }) || null;
+}
+function vaultCryptoOk() { return !!(window.crypto && window.crypto.subtle); }
+function _vb64(buf) {
+  var bytes = new Uint8Array(buf), s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function _vunb64(str) {
+  var bin = atob(str), out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function vaultDeriveKey(pw, saltBytes, iter) {
+  var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: saltBytes, iterations: iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+async function vaultEncryptWith(key, items) {
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var data = new TextEncoder().encode(JSON.stringify(items));
+  var ct = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv, additionalData: new TextEncoder().encode(VAULT_AAD) },
+    key, data
+  );
+  return { iv: _vb64(iv), ct: _vb64(ct) };
+}
+async function vaultDecryptRecord(rec, key) {
+  var pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: _vunb64(rec.iv), additionalData: new TextEncoder().encode(VAULT_AAD) },
+    key, _vunb64(rec.ct)
+  );
+  var arr = JSON.parse(new TextDecoder().decode(pt));
+  return Array.isArray(arr) ? arr : [];
+}
+// 主密码强度（0 太弱 / 1 弱 / 2 一般 / 3 强）
+function vaultPwStrength(pw) {
+  if (!pw) return { s: 0, label: '空', color: 'var(--danger)' };
+  var types = 0;
+  if (/[a-z]/.test(pw)) types++;
+  if (/[A-Z]/.test(pw)) types++;
+  if (/[0-9]/.test(pw)) types++;
+  if (/[^A-Za-z0-9]/.test(pw)) types++;
+  var s;
+  if (pw.length < 6) s = 0;
+  else if (pw.length < 8) s = 1;
+  else if (pw.length < 12) s = 2;
+  else s = 3;
+  if (types >= 3 && pw.length >= 8 && s < 3) s++;
+  if (pw.length >= 16 && s < 3) s = 3;   // 长口令（4-5 个词）也算强
+  var labels = ['太弱', '弱', '一般', '强'];
+  var colors = ['var(--danger)', '#d97706', '#2563eb', 'var(--success)'];
+  return { s: s, label: labels[s], color: colors[s] };
+}
+function vaultUpdateMeter(pwId, meterId) {
+  var meter = document.getElementById(meterId);
+  var el = document.getElementById(pwId);
+  if (!meter) return;
+  if (!meter.firstChild) meter.innerHTML = '<span class="bar"><i></i></span><span class="txt"></span>';
+  var v = el ? el.value : '';
+  if (!v) { meter.classList.remove('show'); return; }
+  meter.classList.add('show');
+  var st = vaultPwStrength(v);
+  var bar = meter.querySelector('i');
+  bar.style.width = ((st.s + 1) * 25) + '%';
+  bar.style.background = st.color;
+  meter.querySelector('.txt').innerHTML = '<span style="color:' + st.color + '">强度：' + st.label + '</span>' +
+    (v.length < 12 ? ' · 建议 12 位以上' : '');
+}
+
+function renderVault() {
+  var gate = document.getElementById('vaultGate');
+  var body = document.getElementById('vaultBody');
+  if (!gate || !body) return;
+  var unlocked = !!_vaultKey;
+  gate.style.display = unlocked ? 'none' : '';
+  body.style.display = unlocked ? '' : 'none';
+  if (!unlocked) { vaultRenderGate(); return; }
+  renderVaultList();
+  // 云端/本地密文变了（另一台设备改过）→ 用内存里的密钥重新解密刷新
+  var rec = vaultRecord();
+  if (rec && rec.updatedAt !== _vaultLoadedAt) {
+    vaultRefreshIfStale().then(function(ok) { if (ok) renderVaultList(); });
+  }
+}
+async function vaultRefreshIfStale() {
+  if (!_vaultKey) return false;
+  var rec = vaultRecord();
+  if (!rec || rec.updatedAt === _vaultLoadedAt) return false;
+  try {
+    _vaultItems = await vaultDecryptRecord(rec, _vaultKey);
+    _vaultLoadedAt = rec.updatedAt || '';
+    return true;
+  } catch (e) {
+    vaultLockNow();
+    toast('密码库已在其他设备更改，请用新主密码解锁');
+    return false;
+  }
+}
+function vaultRenderGate(force) {
+  var has = !!vaultRecord();
+  var mode = has ? 'unlock' : 'setup';
+  var changed = (_vaultGateMode !== mode);
+  _vaultGateMode = mode;
+  var title = document.getElementById('vaultGateTitle');
+  var desc = document.getElementById('vaultGateDesc');
+  var ico = document.getElementById('vaultLockIco');
+  var confirmWrap = document.getElementById('vaultPwConfirmWrap');
+  var btn = document.getElementById('vaultGateBtn');
+  var resetBtn = document.getElementById('vaultResetBtn');
+  var note = document.getElementById('vaultGateNote');
+  if (title) title.textContent = has ? '输入主密码' : '设置主密码';
+  if (desc) desc.textContent = has
+    ? '密码库已加密，输入主密码才能查看。'
+    : '第一次使用：设一个只有你知道的主密码。它用来加密下面的账号密码，不会上传、不会被保存。';
+  if (ico) ico.textContent = has ? '🔒' : '🔐';
+  if (confirmWrap) confirmWrap.style.display = has ? 'none' : '';
+  if (btn) btn.textContent = has ? '解锁' : '创建密码库';
+  if (resetBtn) resetBtn.style.display = has ? '' : 'none';
+  if (note) note.innerHTML = has
+    ? '主密码只在本机用于解密，不会上传到任何地方。连续离开 5 分钟会自动锁定。'
+    : '⚠️ 主密码无法找回 —— 忘了以后里面的数据永久打不开，请务必记牢。';
+  if (changed || force) {
+    var pw = document.getElementById('vaultPw'); if (pw) pw.value = '';
+    var pw2 = document.getElementById('vaultPw2'); if (pw2) pw2.value = '';
+    vaultUpdateMeter('vaultPw', 'vaultPwMeter');
+  }
+  if (changed) {
+    var el = document.getElementById('vaultPw');
+    if (el && typeof el.focus === 'function') setTimeout(function() {
+      var vp = document.getElementById('page-vault');
+      if (vp && vp.classList.contains('active')) el.focus();
+    }, 80);
+  }
+}
+async function vaultSubmit() {
+  if (_vaultBusy) return;
+  if (!vaultCryptoOk()) { toast('当前环境不支持本地加密（需 https 打开）'); return; }
+  var pwEl = document.getElementById('vaultPw');
+  var pw = pwEl ? pwEl.value : '';
+  if (!pw) { toast('请输入主密码'); if (pwEl) pwEl.focus(); return; }
+  var rec = vaultRecord();
+  var btn = document.getElementById('vaultGateBtn');
+  if (!rec) {
+    // 首次：创建密码库
+    var pw2El = document.getElementById('vaultPw2');
+    var pw2 = pw2El ? pw2El.value : '';
+    if (pw.length < 8) { toast('主密码至少 8 位（建议 12 位以上）'); return; }
+    if (pw !== pw2) { toast('两次输入的主密码不一致'); return; }
+    _vaultBusy = true; if (btn) { btn.disabled = true; btn.textContent = '创建中…'; }
+    try {
+      var salt = crypto.getRandomValues(new Uint8Array(16));
+      var key = await vaultDeriveKey(pw, salt, VAULT_ITER);
+      var enc = await vaultEncryptWith(key, []);
+      var now = new Date().toISOString();
+      var next = { id: 'vault_main', v: 1, kdf: 'PBKDF2-SHA256', iter: VAULT_ITER, salt: _vb64(salt), iv: enc.iv, ct: enc.ct, createdAt: now, updatedAt: now, _pendingPush: true };
+      _vaultKey = key; _vaultItems = []; _vaultLoadedAt = now; _vaultAwayAt = 0;
+      vaultData = [next];
+      DB.set('vault', vaultData); scheduleCloudPush();
+      if (pwEl) pwEl.value = '';
+      if (pw2El) pw2El.value = '';
+      renderVault();
+      toast('密码库已创建 🔐');
+    } catch (e) { toast('创建失败：' + ((e && e.message) || e)); }
+    finally { _vaultBusy = false; if (btn) { btn.disabled = false; btn.textContent = '创建密码库'; } }
+    return;
+  }
+  // 解锁
+  _vaultBusy = true; if (btn) { btn.disabled = true; btn.textContent = '解密中…'; }
+  try {
+    var key2 = await vaultDeriveKey(pw, _vunb64(rec.salt), rec.iter || VAULT_ITER);
+    var items = await vaultDecryptRecord(rec, key2);
+    _vaultKey = key2; _vaultItems = items; _vaultLoadedAt = rec.updatedAt || ''; _vaultAwayAt = 0;
+    if (pwEl) pwEl.value = '';
+    renderVault();
+    toast('已解锁');
+  } catch (e) {
+    toast('主密码不正确');
+    if (pwEl) { pwEl.focus(); if (pwEl.select) pwEl.select(); }
+  } finally { _vaultBusy = false; if (btn) { btn.disabled = false; btn.textContent = '解锁'; } }
+}
+function vaultLockNow() {
+  _vaultKey = null; _vaultItems = null; _vaultLoadedAt = ''; _vaultRevealId = ''; _vaultAwayAt = 0;
+  try { closeModal('vaultModal'); closeModal('vaultPwModal'); } catch (e) {}
+  var list = document.getElementById('vaultList'); if (list) list.innerHTML = '';
+  var gate = document.getElementById('vaultGate'); if (gate) gate.style.display = '';
+  var body = document.getElementById('vaultBody'); if (body) body.style.display = 'none';
+  vaultRenderGate(true);
+}
+function lockVault() { vaultLockNow(); toast('已锁定 🔒'); }
+function vaultOnLeave() { if (_vaultKey && !_vaultAwayAt) _vaultAwayAt = Date.now(); }
+function vaultOnEnter() {
+  if (!_vaultKey || !_vaultAwayAt) return;
+  if (Date.now() - _vaultAwayAt > VAULT_AUTO_LOCK_MS) {
+    vaultLockNow();
+    toast('已自动锁定，请重新输入主密码');
+  } else {
+    _vaultAwayAt = 0;
+  }
+}
+function vaultReset() {
+  if (!vaultRecord()) return;
+  if (!confirm('忘记主密码无法找回。继续将删除整个密码库（密文），里面的记录永久消失。确定？')) return;
+  if (!confirm('再确认一次：密码库将被清空且无法恢复。')) return;
+  var now = new Date().toISOString();
+  vaultData = [{ id: 'vault_main', _deleted: true, updatedAt: now, _pendingPush: true }];
+  DB.set('vault', vaultData); scheduleCloudPush();
+  vaultLockNow();
+  renderVault();
+  toast('密码库已重置');
+}
+
+// ---- 解锁后的列表 ----
+function renderVaultList() {
+  var list = document.getElementById('vaultList');
+  if (!list) return;
+  var items = _vaultItems || [];
+  var q = ((document.getElementById('vaultSearch') || {}).value || '').trim().toLowerCase();
+  var shown = items.filter(function(it) {
+    if (!q) return true;
+    return [it.name, it.account, it.note, it.url].some(function(x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
+  });
+  shown.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+  if (!items.length) { list.innerHTML = '<div class="vault-empty">还没有记录，点右上角「＋ 新增」添加第一条。</div>'; return; }
+  if (!shown.length) { list.innerHTML = '<div class="vault-empty">没有匹配「' + escapeHtml(q) + '」的记录。</div>'; return; }
+  var h = '';
+  shown.forEach(function(it) {
+    var reveal = _vaultRevealId === it.id;
+    var pwTxt = reveal ? escapeHtml(it.password || '') : (it.password ? '••••••••' : '');
+    var safeUrl = /^https?:\/\//i.test(it.url || '') ? it.url : '';
+    h += '<div class="vault-item">' +
+      '<div class="vault-row1">' +
+        '<span class="vault-name">' + escapeHtml(it.name || '(未命名)') + '</span>' +
+        (safeUrl ? '<a class="vault-url" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer">打开</a>' : '') +
+        '<span class="vault-actions">' +
+          '<button class="btn-icon" onclick="openVaultModal(\'' + escapeHtml(it.id) + '\')" title="编辑">✏️</button>' +
+          '<button class="btn-icon" onclick="deleteVaultItem(\'' + escapeHtml(it.id) + '\')" title="删除">🗑️</button>' +
+        '</span>' +
+      '</div>' +
+      (it.account ? '<div class="vault-line"><span class="k">账号</span><span class="v">' + escapeHtml(it.account) + '</span>' +
+        '<button class="vault-mini" onclick="vaultCopy(\'account\',\'' + escapeHtml(it.id) + '\')">复制</button></div>' : '') +
+      (it.password ? '<div class="vault-line"><span class="k">密码</span><span class="v">' + pwTxt + '</span>' +
+        '<button class="vault-mini" onclick="vaultToggleReveal(\'' + escapeHtml(it.id) + '\')">' + (reveal ? '隐藏' : '显示') + '</button>' +
+        '<button class="vault-mini" onclick="vaultCopy(\'password\',\'' + escapeHtml(it.id) + '\')">复制</button></div>' : '') +
+      (it.note ? '<div class="vault-line"><span class="k">备注</span><span class="v" style="white-space:pre-wrap">' + escapeHtml(it.note) + '</span></div>' : '') +
+    '</div>';
+  });
+  list.innerHTML = h;
+}
+function vaultToggleReveal(id) { _vaultRevealId = (_vaultRevealId === id) ? '' : id; renderVaultList(); }
+function vaultCopy(kind, id) {
+  var it = (_vaultItems || []).find(function(x) { return x.id === id; });
+  if (!it) return;
+  var text = kind === 'password' ? (it.password || '') : (it.account || '');
+  if (!text) { toast('没有可复制的内容'); return; }
+  var msg = kind === 'password' ? '密码已复制' : '账号已复制';
+  var fallback = function() {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) toast(msg); else toast('复制失败，请长按手动选择');
+    } catch (e) { toast('复制失败，请长按手动选择'); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() { toast(msg); }).catch(fallback);
+  } else fallback();
+}
+
+// ---- 添加 / 编辑 / 删除 ----
+function openVaultModal(id) {
+  if (!_vaultKey) { toast('请先解锁'); return; }
+  var it = id ? (_vaultItems || []).find(function(x) { return x.id === id; }) : null;
+  document.getElementById('vaultItemId').value = it ? it.id : '';
+  document.getElementById('vaultModalTitle').textContent = it ? '编辑记录' : '添加记录';
+  document.getElementById('vaultName').value = it ? (it.name || '') : '';
+  document.getElementById('vaultAccount').value = it ? (it.account || '') : '';
+  var pwEl = document.getElementById('vaultPassword');
+  pwEl.value = it ? (it.password || '') : '';
+  pwEl.type = 'password';
+  var eye = document.getElementById('vaultPwEye'); if (eye) eye.textContent = '显示';
+  document.getElementById('vaultUrl').value = it ? (it.url || '') : '';
+  document.getElementById('vaultNote').value = it ? (it.note || '') : '';
+  document.getElementById('vaultModal').classList.add('active');
+  setTimeout(function() { var el = document.getElementById('vaultName'); if (el) el.focus(); }, 80);
+}
+function vaultEyeToggle() {
+  var pwEl = document.getElementById('vaultPassword');
+  var eye = document.getElementById('vaultPwEye');
+  if (!pwEl) return;
+  var show = pwEl.type === 'password';
+  pwEl.type = show ? 'text' : 'password';
+  if (eye) eye.textContent = show ? '隐藏' : '显示';
+}
+async function vaultPersist(items) {
+  if (!_vaultKey) return false;
+  try {
+    var enc = await vaultEncryptWith(_vaultKey, items);
+    var prev = vaultRecord() || {};
+    var now = new Date().toISOString();
+    var next = Object.assign({}, prev, {
+      id: 'vault_main', v: 1, kdf: 'PBKDF2-SHA256', iter: prev.iter || VAULT_ITER,
+      iv: enc.iv, ct: enc.ct, updatedAt: now, _pendingPush: true
+    });
+    delete next._deleted;
+    if (!next.createdAt) next.createdAt = now;
+    vaultData = [next];
+    _vaultItems = items;
+    _vaultLoadedAt = now;
+    DB.set('vault', vaultData);
+    scheduleCloudPush();
+    return true;
+  } catch (e) { toast('保存失败：' + ((e && e.message) || e)); return false; }
+}
+async function saveVaultItem() {
+  if (!_vaultKey) { toast('请先解锁'); return; }
+  if (_vaultBusy) return;
+  var name = document.getElementById('vaultName').value.trim();
+  var account = document.getElementById('vaultAccount').value.trim();
+  var password = document.getElementById('vaultPassword').value;
+  var url = document.getElementById('vaultUrl').value.trim();
+  var note = document.getElementById('vaultNote').value.trim();
+  if (!name) { toast('请填写名称'); document.getElementById('vaultName').focus(); return; }
+  if (!account && !password) { toast('账号和密码至少填一个'); return; }
+  var id = document.getElementById('vaultItemId').value;
+  var now = new Date().toISOString();
+  var items = (_vaultItems || []).slice();
+  if (id) {
+    var idx = items.findIndex(function(x) { return x.id === id; });
+    if (idx < 0) { toast('这条记录已不存在'); return; }
+    items[idx] = Object.assign({}, items[idx], { name: name, account: account, password: password, url: url, note: note, updatedAt: now });
+  } else {
+    items.push({ id: uid(), name: name, account: account, password: password, url: url, note: note, createdAt: now, updatedAt: now });
+  }
+  _vaultBusy = true;
+  var ok = await vaultPersist(items);
+  _vaultBusy = false;
+  if (!ok) return;
+  closeModal('vaultModal');
+  renderVaultList();
+  toast('已保存 🔐');
+}
+function deleteVaultItem(id) {
+  var it = (_vaultItems || []).find(function(x) { return x.id === id; });
+  if (!it) return;
+  if (!confirm('删除「' + (it.name || '这条记录') + '」？删掉后就找不回了。')) return;
+  var items = (_vaultItems || []).filter(function(x) { return x.id !== id; });
+  vaultPersist(items).then(function(ok) { if (ok) { renderVaultList(); toast('已删除'); } });
+}
+
+// ---- 修改主密码 ----
+function openVaultPwModal() {
+  if (!_vaultKey) { toast('请先解锁'); return; }
+  document.getElementById('vaultOldPw').value = '';
+  document.getElementById('vaultNewPw').value = '';
+  document.getElementById('vaultNewPw2').value = '';
+  vaultUpdateMeter('vaultNewPw', 'vaultNewMeter');
+  document.getElementById('vaultPwModal').classList.add('active');
+}
+async function saveVaultNewPw() {
+  if (!_vaultKey || _vaultBusy) return;
+  var oldPw = document.getElementById('vaultOldPw').value;
+  var np = document.getElementById('vaultNewPw').value;
+  var np2 = document.getElementById('vaultNewPw2').value;
+  if (!oldPw) { toast('请输入当前主密码'); return; }
+  if (np.length < 8) { toast('新主密码至少 8 位（建议 12 位以上）'); return; }
+  if (np !== np2) { toast('两次输入的新主密码不一致'); return; }
+  var rec = vaultRecord(); if (!rec) return;
+  _vaultBusy = true;
+  try {
+    // 先验证旧密码（用旧盐解一次当前密文）
+    var oldKey = await vaultDeriveKey(oldPw, _vunb64(rec.salt), rec.iter || VAULT_ITER);
+    try { await vaultDecryptRecord(rec, oldKey); }
+    catch (e) { toast('当前主密码不正确'); return; }
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var newKey = await vaultDeriveKey(np, salt, VAULT_ITER);
+    var enc = await vaultEncryptWith(newKey, _vaultItems || []);
+    var now = new Date().toISOString();
+    var next = Object.assign({}, rec, { v: 1, iter: VAULT_ITER, salt: _vb64(salt), iv: enc.iv, ct: enc.ct, updatedAt: now, _pendingPush: true });
+    _vaultKey = newKey; _vaultLoadedAt = now;
+    vaultData = [next];
+    DB.set('vault', vaultData); scheduleCloudPush();
+    ['vaultOldPw', 'vaultNewPw', 'vaultNewPw2'].forEach(function(k) { var el = document.getElementById(k); if (el) el.value = ''; });
+    closeModal('vaultPwModal');
+    toast('主密码已修改 🔐');
+  } catch (e) { toast('修改失败：' + ((e && e.message) || e)); }
+  finally { _vaultBusy = false; }
+}
+
+(function initVault() {
+  var vpw = document.getElementById('vaultPw');
+  if (vpw) vpw.addEventListener('input', function() { vaultUpdateMeter('vaultPw', 'vaultPwMeter'); });
+  // 切后台：记录离开时刻；回到前台：超过 5 分钟就锁
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'hidden') { vaultOnLeave(); return; }
+    if (_vaultKey && _vaultAwayAt && (Date.now() - _vaultAwayAt > VAULT_AUTO_LOCK_MS)) {
+      vaultLockNow();
+      toast('已自动锁定 🔒');
+    } else { _vaultAwayAt = 0; }
+    var vp = document.getElementById('page-vault');
+    if (vp && vp.classList.contains('active')) renderVault();
+  });
+})();
+
 function renderPage(page) {
   switch(page) {
     case 'health': renderHealth(); break;
@@ -7687,6 +8277,7 @@ function renderPage(page) {
     case 'todos': renderTodos(); break;
     case 'network': renderNetwork(); break;
     case 'goals': renderGoals(); break;
+    case 'vault': renderVault(); break;
     case 'export': renderSystemStatus(); loadDbUsage(); break;
   }
   applyPageSubtitle(page);
@@ -7711,6 +8302,7 @@ document.getElementById('mobileMenuBtn7')?.addEventListener('click', toggleSideb
 document.getElementById('mobileMenuBtn8')?.addEventListener('click', toggleSidebar);
 document.getElementById('mobileMenuBtn9')?.addEventListener('click', toggleSidebar);
 document.getElementById('mobileMenuBtn10')?.addEventListener('click', toggleSidebar);
+document.getElementById('mobileMenuBtn11')?.addEventListener('click', toggleSidebar);
 
 // ===== Theme =====
 function initTheme() {
@@ -11281,7 +11873,7 @@ function showTextSaveFallback(text, filename, note, titleText) {
 }
 
 function exportAllData() {
-  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, equityNews: equityNewsData, rebalance: rebalanceData, hlState: hlStateData, goals: goalsData, exportDate: new Date().toISOString() };
+  const data = { fitness: fitnessData, sleep: sleepData, medications: medicationsData, healthNotes: healthNotesData, finance: financeData, accounts: accountData, rates: exchangeRates, stock: stockData, media: mediaData, dailyNotes: dailyNotes, todos: todosData, projects: projectsData, projOrder: projOrderData, persons: personsData, memos: memosData, habits: habitsData, equityNews: equityNewsData, rebalance: rebalanceData, hlState: hlStateData, goals: goalsData, vault: vaultData, exportDate: new Date().toISOString() };
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], {type: 'application/json'});
   const filename = `lifelog_backup_${todayStr()}.json`;
@@ -11508,6 +12100,11 @@ function importData(event) {
       if (data.rebalance) rebalanceData = data.rebalance;
       if (data.hlState) hlStateData = data.hlState;
       if (data.goals) goalsData = data.goals;
+      if (data.vault) {
+        // 导入的密码库仍是密文，需要原主密码才能解锁；标记待推送让云端也更新
+        vaultData = Array.isArray(data.vault) ? data.vault : [];
+        vaultData.forEach(function (r) { if (r && r.id === 'vault_main') { r._pendingPush = true; r.updatedAt = new Date().toISOString(); } });
+      }
       saveAll();
       saveAccounts();
       DB.set('rates', exchangeRates);
@@ -11541,6 +12138,9 @@ function clearAllData() {
   rebalanceData = [];
   hlStateData = [];
   goalsData = [];
+  // 密码库：留墓碑（否则 mergeRecords 会因「本地为空」把云端旧密文又拉回来）
+  vaultData = [{ id: 'vault_main', _deleted: true, updatedAt: new Date().toISOString(), _pendingPush: true }];
+  if (typeof vaultLockNow === 'function') vaultLockNow();
   netGroupsData = [];
   netTagsData = [];
   exchangeRates = { rates: {}, date: '' };
@@ -15701,7 +16301,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261223a';
+  window.__BUILD__ = 'build 20261224a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
