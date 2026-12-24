@@ -3035,13 +3035,13 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
           <details class="mt-16" id="cloudLoginPanel">
             <summary>云同步登录</summary>
             <form id="cloudLoginForm">
-              <p class="text-sm text-muted">使用 LifeLog 应用账号登录云同步，不是密码库主密码。退出登录不会删除本机记录。</p>
+              <p class="text-sm text-muted">使用 LifeLog 应用账号登录，不是密码库主密码。此设备默认记住云同步登录，不保存密码；共用设备用完请退出。退出不会删除本机记录。</p>
               <label for="cloudLoginEmail">邮箱</label>
               <input id="cloudLoginEmail" type="email" class="form-input" autocomplete="username" required>
               <label for="cloudLoginPassword">登录密码</label>
               <input id="cloudLoginPassword" type="password" class="form-input" autocomplete="current-password" required>
               <button class="btn btn-primary btn-sm" type="submit">登录云同步</button>
-              <button class="btn btn-ghost btn-sm" type="button" id="cloudLogout" hidden>退出本机登录</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="cloudLogout" hidden>退出并清除本机登录凭据</button>
               <p id="cloudLoginStatus" role="status" class="text-sm text-muted"></p>
             </form>
           </details>
@@ -4781,12 +4781,35 @@ async function rpcCall(fn, payload) {
 function initSupabase() { return true; }
 function tryInitSupabase(maxRetries, callback) { if (callback) callback(true); }
 
-// 云同步凭据只保留在当前页面内存；旧版兼容模式不使用这些凭据。
+// 仅持久保存 Supabase refresh token；access token 与密码只留在当前页面内存。
+const CLOUD_REFRESH_KEY = 'lifelog_cloud_refresh_v1';
 let cloudSession = null;
 let cloudRefresh = null;
 let cloudLoginRequired = false;
 let cloudAuthEpoch = 0;
-try { cloudLoginRequired = localStorage.getItem('lifelog_cloud_login_required') === '1'; } catch (_) {}
+const cloudCanRemember = location.protocol === 'https:' && !/[?&](?:rescue=1|resync=)/.test(location.search);
+try {
+  cloudLoginRequired = localStorage.getItem('lifelog_cloud_login_required') === '1';
+  const saved = cloudCanRemember ? localStorage.getItem(CLOUD_REFRESH_KEY) : null;
+  if (saved) {
+    cloudLoginRequired = true;
+    cloudSession = { access: '', refresh: saved, expires: 0, remembered: true };
+  }
+} catch (_) {}
+function cloudRememberSession() {
+  try {
+    if (!cloudCanRemember) return false;
+    localStorage.setItem(CLOUD_REFRESH_KEY, cloudSession.refresh);
+    cloudSession.remembered = true;
+    return true;
+  } catch (_) { return false; }
+}
+function cloudForgetSession() {
+  try {
+    localStorage.removeItem(CLOUD_REFRESH_KEY);
+    return localStorage.getItem(CLOUD_REFRESH_KEY) === null;
+  } catch (_) { return false; }
+}
 function cloudStoreSession(data) {
   if (!data || typeof data.access_token !== 'string' || !data.access_token ||
       typeof data.refresh_token !== 'string' || !data.refresh_token || !(Number(data.expires_in) > 0)) throw new Error('invalid session');
@@ -4798,29 +4821,63 @@ function cloudSyncToken() {
   if (cloudRefresh) return cloudRefresh;
   const previous = cloudSession;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 10000);
-  cloudRefresh = fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
-    method: 'POST', cache: 'no-store', signal: ctrl.signal,
-    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: previous.refresh })
-  }).then(async res => {
+  let timer;
+  const renew = async () => {
     if (cloudSession !== previous) throw new Error('session changed');
+    let refresh = previous.refresh;
+    let stored;
+    try { stored = localStorage.getItem(CLOUD_REFRESH_KEY); } catch (_) {}
+    if (previous.remembered && stored !== undefined && !stored) {
+      cloudEndLocalSession('本机登录凭据已清除，请重新登录。');
+      throw new Error('session cleared');
+    }
+    if (previous.remembered && stored) refresh = stored;
+    function checkCurrent() {
+      if (cloudSession !== previous) throw new Error('session changed');
+      if (!previous.remembered || stored === undefined) return;
+      let current;
+      try { current = localStorage.getItem(CLOUD_REFRESH_KEY); } catch (_) { return; }
+      if (current !== stored) throw new Error('saved session changed');
+    }
+    timer = setTimeout(() => ctrl.abort(), 10000);
+    const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', cache: 'no-store', signal: ctrl.signal,
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refresh })
+    });
+    checkCurrent();
     if (!res.ok) {
       if (res.status === 400 || res.status === 401 || res.status === 403) {
-        cloudAuthEpoch++;
-        cloudSession = null;
-        document.getElementById('cloudLogout').hidden = true;
-        document.getElementById('cloudLoginStatus').textContent = '云同步登录已过期，请重新登录。本机记录仍保留。';
-        setSyncStatus('请重新登录云同步', 'offline');
+        const cleared = cloudForgetSession();
+        cloudEndLocalSession(cleared
+          ? '云同步登录已过期，请重新登录。本机记录仍保留。'
+          : '云同步登录已过期，本机旧凭据清除失败，请重试清除。', !cleared);
       }
       throw new Error('refresh failed');
     }
     const data = await res.json();
-    if (cloudSession !== previous) throw new Error('session changed');
+    checkCurrent();
     cloudStoreSession(data);
+    const remembered = cloudRememberSession();
+    document.getElementById('cloudLoginStatus').textContent = remembered
+      ? '已登录云同步，已记住本机登录。'
+      : '已登录云同步，但本机无法记住登录，重开后需重新登录。';
+    document.getElementById('cloudLogout').hidden = false;
     return cloudSession.access;
-  }).finally(() => { clearTimeout(timer); cloudRefresh = null; });
-  return cloudRefresh;
+  };
+  const pending = (navigator.locks ? navigator.locks.request(CLOUD_REFRESH_KEY, renew) : renew())
+    .finally(() => { clearTimeout(timer); if (cloudRefresh === pending) cloudRefresh = null; });
+  cloudRefresh = pending;
+  return pending;
+}
+function cloudEndLocalSession(message, canRetryClear = false) {
+  cloudAuthEpoch++;
+  cloudSession = null;
+  cloudRefresh = null;
+  document.getElementById('cloudLogout').hidden = !canRetryClear;
+  document.getElementById('cloudLoginPassword').value = '';
+  document.getElementById('cloudLoginStatus').textContent = message;
+  setSyncStatus('请登录云同步', 'offline');
 }
 (function initCloudLoginCheck() {
   var form = document.getElementById('cloudLoginForm');
@@ -4829,18 +4886,25 @@ function cloudSyncToken() {
   var running = false;
   if (!form) return;
   var logout = document.getElementById('cloudLogout');
-  if (cloudLoginRequired) status.textContent = '请登录以恢复云同步。本机数据仍可使用。';
+  if (cloudSession) {
+    logout.hidden = false;
+    status.textContent = '已记住本机登录，联网后自动恢复云同步。';
+  } else if (cloudLoginRequired) status.textContent = '请登录以恢复云同步。本机数据仍可使用。';
   logout.addEventListener('click', function() {
-    cloudAuthEpoch++;
-    cloudSession = null;
-    logout.hidden = true;
-    status.textContent = '已退出，云同步暂停；本机记录未删除。';
-    setSyncStatus('请登录云同步', 'offline');
+    const cleared = cloudForgetSession();
+    cloudEndLocalSession(cleared
+      ? '已退出并清除本机登录凭据。云同步已暂停，本机记录保留。'
+      : '当前页面已退出，但无法确认本机凭据已清除，请重试。', !cleared);
+  });
+  window.addEventListener('storage', function(event) {
+    if (cloudSession && cloudSession.remembered && (event.key === CLOUD_REFRESH_KEY || event.key === null) && event.newValue === null) {
+      cloudEndLocalSession('本机登录凭据已在其他页面清除，云同步已暂停。');
+    }
   });
   form.addEventListener('submit', async function(event) {
     event.preventDefault();
     if (running) return;
-    if (location.protocol !== 'https:' || __RESCUE_MODE__) {
+    if (!cloudCanRemember) {
       status.textContent = '请在 HTTPS 版 LifeLog 验证登录，不要在本地文件输入正式密码。';
       password.value = '';
       return;
@@ -4887,12 +4951,15 @@ function cloudSyncToken() {
         throw new Error('incomplete session');
       }
       if (loginEpoch !== cloudAuthEpoch) return;
-      localStorage.setItem('lifelog_cloud_login_required', '1');
+      try { localStorage.setItem('lifelog_cloud_login_required', '1'); } catch (_) {}
       cloudLoginRequired = true;
       cloudAuthEpoch++;
+      cloudRefresh = null;
       cloudStoreSession(session);
       logout.hidden = false;
-      status.textContent = '已登录云同步。刷新或关闭页面后需重新登录。';
+      status.textContent = cloudRememberSession()
+        ? '已登录云同步，已记住本机登录。'
+        : '已登录云同步，但本机无法记住登录，重开后需重新登录。';
       if (_pullInFlight) _cloudPullAfterLogin = true;
       else void pullAllFromCloud();
     } catch (_) {
@@ -4961,6 +5028,19 @@ async function pullAllFromCloud() {
   if (_pullInFlight) return;
   _pullInFlight = true;
   try {
+    if (cloudSession && !cloudSession.access) {
+      setSyncStatus('正在恢复云同步登录…', 'syncing');
+      try { await cloudSyncToken(); }
+      catch (_) {
+        if (cloudSession) {
+          setSyncStatus('暂未恢复云同步，联网后重试', 'offline');
+          _pullFailStreak++;
+          schedulePullRetry();
+        }
+        return;
+      }
+      if (!cloudSession) return;
+    }
     await _pullAllFromCloudInner(cloudAuthEpoch);
   } finally {
     _pullInFlight = false;
@@ -16809,6 +16889,7 @@ function showRescueBanner() {
 // 不依赖实时订阅（已关闭以省流量）。之前 60s 太频繁，烧光了免费版 5GB egress。
 if (!__RESCUE_MODE__) {
   setInterval(function() { pullAllFromCloud(); }, 300000);
+  window.addEventListener('online', function() { if (cloudSession) void pullAllFromCloud(); });
   document.addEventListener('visibilitychange', function() {
     if (!document.hidden) pullAllFromCloud();
   });
@@ -16821,7 +16902,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261224c';
+  window.__BUILD__ = 'build 20261224d';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
