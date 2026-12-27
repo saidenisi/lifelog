@@ -2670,6 +2670,11 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 #page-todos .todo-cal-cell .d{font-size:13px;font-weight:600;margin-bottom:4px}
 #page-todos .todo-cal-item{border-radius:6px;margin-top:3px;padding:3px 5px;line-height:1.35}
 #page-todos .todo-cal-more{font-size:11px;color:var(--primary);padding:3px 5px}
+#page-todos .todo-cal-cell{min-height:91px;padding:4px 3px}
+#page-todos .todo-cal-cell .d{font-size:13px;margin-bottom:2px}
+#page-todos .todo-cal-cell .lunar{font-size:8px;line-height:9px;height:9px;margin-bottom:1px}
+#page-todos .todo-cal-item{font-size:9px;line-height:1.25;margin-top:2px;padding:2px 4px;height:18px}
+#page-todos .todo-cal-more{font-size:10px;padding:2px 4px}
 #page-todos .todo-mobile-day{border-bottom:1px solid var(--border-light)}
 #page-todos .todo-mobile-day:not(.empty){padding:10px 0}
 #page-todos .todo-mobile-day .day-label{font-weight:600}
@@ -15055,7 +15060,7 @@ function renderTodosCalendar() {
       inner += '<div style="height:'+(20 + maxLane * 19)+'px"></div>';
     }
     if (items.length) {
-      var shown = items.slice(0, 4);
+      var shown = items.slice(0, 3);
       shown.forEach(function(t) { inner += todoCalItemHtml(t); });
       if (items.length > 4) inner += '<div class="todo-cal-more">+'+(items.length - 4)+'</div>';
     }
@@ -15132,7 +15137,7 @@ function renderTodosMonth() {
       inner += '<div style="height:'+(20 + maxLane * 19)+'px"></div>';
     }
     if (items.length) {
-      var shown = items.slice(0, 4);
+      var shown = items.slice(0, 3);
       shown.forEach(function(t) { inner += todoCalItemHtml(t); });
       if (items.length > 4) inner += '<div class="todo-cal-more">+'+(items.length - 4)+'</div>';
     }
