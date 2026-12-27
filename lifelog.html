@@ -876,68 +876,73 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
 :root{
-  --primary:#6366f1;
-  --primary-light:#818cf8;
-  --primary-dark:#4f46e5;
-  --primary-bg:#eef2ff;
-  --success:#10b981;
-  --success-light:#34d399;
-  --success-bg:#ecfdf5;
-  --warning:#f59e0b;
-  --warning-bg:#fffbeb;
-  --danger:#ef4444;
-  --danger-bg:#fef2f2;
-  --info:#0ea5e9;
-  --info-bg:#f0f9ff;
-  --purple:#8b5cf6;
-  --purple-bg:#f5f3ff;
+  --primary:#52796f;
+  --primary-light:#73988d;
+  --primary-dark:#3e6258;
+  --primary-bg:#e8f0ec;
+  --success:#4f8067;
+  --success-light:#6d9b82;
+  --success-bg:#eaf2ed;
+  --warning:#a77735;
+  --warning-bg:#f6f0e5;
+  --danger:#b85e59;
+  --danger-bg:#f7ebe9;
+  --info:#557f91;
+  --info-bg:#eaf1f3;
+  --purple:#756b8b;
+  --purple-bg:#f0eef3;
 
-  --bg:#f5f7fb;
+  --bg:#f7f7f4;
   --surface:#ffffff;
-  --surface-hover:#f9fafb;
-  --text:#1e293b;
-  --text-secondary:#64748b;
-  --text-muted:#94a3b8;
-  --border:#e2e8f0;
-  --border-light:#f1f5f9;
-  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
-  --shadow-md:0 4px 6px -1px rgba(0,0,0,.07),0 2px 4px -2px rgba(0,0,0,.05);
-  --shadow-lg:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.05);
-  --radius:16px;
+  --surface-hover:#f1f4f2;
+  --text:#27332f;
+  --text-secondary:#5f706a;
+  --text-muted:#84918c;
+  --border:#dce4df;
+  --border-light:#e9eeeb;
+  --shadow:0 1px 2px rgba(31,52,43,.035);
+  --shadow-md:0 2px 5px rgba(31,52,43,.055);
+  --shadow-lg:0 4px 10px rgba(31,52,43,.07);
+  --radius:14px;
   --radius-sm:10px;
-  --radius-xs:8px;
+  --radius-xs:9px;
+  --space-1:6px;
+  --space-2:10px;
+  --space-3:16px;
+  --space-4:22px;
+  --space-5:30px;
   --sidebar-w:250px;
   --font:'Inter',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
 }
 
-[data-theme="dark"]{
-  --primary:#818cf8;
-  --primary-light:#a5b4fc;
-  --primary-dark:#6366f1;
-  --primary-bg:#312e81;
-  --success:#34d399;
-  --success-light:#6ee7b7;
-  --success-bg:#064e3b;
-  --warning:#fbbf24;
-  --warning-bg:#78350f;
-  --danger:#f87171;
-  --danger-bg:#7f1d1d;
-  --info:#38bdf8;
-  --info-bg:#0c4a6e;
-  --purple:#a78bfa;
-  --purple-bg:#2e1065;
+:root[data-theme="dark"]{
+  --primary:#98b9aa;
+  --primary-light:#b7cec3;
+  --primary-dark:#769d8c;
+  --primary-bg:#263b35;
+  --success:#82b397;
+  --success-light:#a2c8ae;
+  --success-bg:#23392f;
+  --warning:#d2aa70;
+  --warning-bg:#3d3223;
+  --danger:#d9867f;
+  --danger-bg:#422a29;
+  --info:#80afbd;
+  --info-bg:#243940;
+  --purple:#b1a2c6;
+  --purple-bg:#342f3d;
 
-  --bg:#0f172a;
-  --surface:#1e293b;
-  --surface-hover:#334155;
-  --text:#f1f5f9;
-  --text-secondary:#cbd5e1;
-  --text-muted:#94a3b8;
-  --border:#334155;
-  --border-light:#1e293b;
-  --shadow:0 1px 3px rgba(0,0,0,.3);
-  --shadow-md:0 4px 6px -1px rgba(0,0,0,.3);
-  --shadow-lg:0 10px 15px -3px rgba(0,0,0,.3);
+  --bg:#1b211f;
+  --surface:#232b28;
+  --surface-hover:#2b3531;
+  --text:#edf1ee;
+  --text-secondary:#c3ccc6;
+  --text-muted:#95a29a;
+  --border:#3b4641;
+  --border-light:#303a35;
+  --shadow:0 1px 2px rgba(0,0,0,.16);
+  --shadow-md:0 2px 5px rgba(0,0,0,.2);
+  --shadow-lg:0 4px 10px rgba(0,0,0,.24);
 }
 
 html{font-size:16px;-webkit-text-size-adjust:100%}
@@ -2454,6 +2459,628 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .todo-backlog-sub{font-size:11.5px;color:var(--text-muted);margin-top:3px;line-height:1.6}
 .todo-backlog-empty{text-align:center;color:var(--text-muted);font-size:13px;padding:34px 10px;line-height:1.7}
 .todo-backlog-group{font-size:11px;color:var(--text-muted);padding:6px 2px 2px}
+
+/* ===== LifeHub visual foundation / Phase 1 ===== */
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{background:var(--bg);line-height:1.62}
+.main{padding:30px 38px calc(96px + env(safe-area-inset-bottom,0px));max-width:min(1480px,calc(100vw - var(--sidebar-w)))}
+.page{max-width:1320px;margin-inline:auto}
+.page-header{margin-bottom:28px;gap:16px}
+.page-title{font-size:clamp(24px,2vw,29px);font-weight:650;letter-spacing:-.035em;line-height:1.22}
+.page-subtitle{font-size:13px;line-height:1.5;margin-top:5px;color:var(--text-secondary)}
+.card{border:1px solid var(--border-light);border-radius:var(--radius);box-shadow:var(--shadow);transition:border-color .16s,box-shadow .16s}
+.card-pad,.card-body{padding:22px}
+.card-header{padding:15px 20px;border-bottom:1px solid var(--border-light)}
+.card-title{font-size:14px;font-weight:600;letter-spacing:-.01em;gap:9px}
+.stat-grid{gap:14px;margin-bottom:24px}
+.stat-grid.compact{gap:12px}
+.stat-card{padding:17px 18px;border:1px solid var(--border-light);border-radius:13px;box-shadow:none;transition:border-color .16s,background .16s}
+.stat-card:hover{transform:none;box-shadow:none;border-color:var(--border)}
+.stat-card:before{height:2px}
+.stat-icon{width:38px;height:38px;margin-bottom:9px;border-radius:11px;font-size:19px}
+.stat-value{font-size:25px;font-weight:650;letter-spacing:-.035em}
+.btn{min-height:38px;padding:8px 14px;border-radius:10px;font-weight:550;transition:background .15s,border-color .15s,color .15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);transform:none;box-shadow:none}
+.btn-ghost{border-color:var(--border);background:var(--surface);color:var(--text-secondary)}
+.btn-ghost:hover{background:var(--surface-hover);color:var(--text)}
+.btn-sm{min-height:34px;padding:6px 11px}
+.btn-icon{width:36px;height:36px;border-radius:10px;transition:background .15s,color .15s}
+.form-group{margin-bottom:18px}
+.form-label{font-weight:550;color:var(--text-secondary);margin-bottom:7px}
+.form-input,.form-select,.form-textarea{min-height:42px;padding:10px 12px;border-radius:10px;border-color:var(--border);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
+.form-textarea{min-height:84px}
+.table-wrap{border:1px solid var(--border-light);border-radius:12px;background:var(--surface)}
+table{font-variant-numeric:tabular-nums}
+th{font-size:11px;letter-spacing:.035em;text-transform:none;color:var(--text-secondary);background:var(--surface-hover);padding:9px 10px;border-bottom-color:var(--border-light)}
+td{padding:9px 10px;border-bottom-color:var(--border-light)}
+.modal-overlay{padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
+.modal{border:1px solid var(--border-light);border-radius:18px;box-shadow:var(--shadow-lg);max-height:min(90dvh,900px)}
+.mobile-nav{padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border-light);background:var(--surface);}
+.mobile-nav-item{min-height:54px;gap:2px;border-radius:11px;font-size:11px;font-weight:550}
+.mobile-nav-item .icon{font-size:19px}
+.mobile-nav-item.active{background:var(--primary-bg);color:var(--primary)}
+.page-header button,.page-header .btn{flex-shrink:0}
+button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:1024px){.main{padding-left:26px;padding-right:26px}.page{max-width:none}}
+@media(max-width:768px){
+  .main{padding:20px 16px calc(102px + env(safe-area-inset-bottom,0px));max-width:none}
+  .page-header{margin-bottom:20px;gap:12px}
+  .page-title{font-size:24px}
+  .page-subtitle{font-size:12px}
+  .card-pad,.card-body{padding:17px}
+  .card-header{padding:13px 16px}
+  .stat-card{padding:14px}
+  .btn{min-height:40px;padding:8px 12px}
+  .btn-sm{min-height:38px}
+  .btn-icon{width:40px;height:40px}
+  .form-input,.form-select,.form-textarea{min-height:46px;font-size:16px}
+  .form-textarea{min-height:96px}
+  .modal-overlay{align-items:flex-end;padding:0 max(0px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(0px,env(safe-area-inset-right,0px));overflow-y:auto}
+  .modal{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);overscroll-behavior:contain}
+  .modal-body{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  input,select,textarea{scroll-margin-top:18px;scroll-margin-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+  body:has(input:focus,select:focus,textarea:focus) .mobile-nav{transform:translateY(110%);pointer-events:none}
+}
+
+
+/* ===== Workbench / Phase 4 ===== */
+#page-network.active{display:block}
+#page-network>.page-header{margin-bottom:18px}
+#page-network .net-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 16px;padding:4px;border:1px solid var(--border-light);border-radius:13px;background:var(--surface-hover)}
+#page-network .net-tabs button{min-height:40px;padding:7px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text-secondary);font:inherit;font-weight:550;cursor:pointer;transition:background .14s,color .14s,border-color .14s}
+#page-network .net-tabs button:hover{background:var(--surface);color:var(--text)}
+#page-network .net-tabs button.active{background:var(--surface);border-color:var(--border-light);color:var(--primary);box-shadow:var(--shadow)}
+#page-network .net-pane{min-width:0}
+#page-network .health-pane-toolbar,#page-network .meet-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+#page-network .net-list{gap:9px}
+#page-network .net-card{padding:15px 17px;border-color:var(--border-light);border-radius:13px;box-shadow:none;transition:border-color .14s,background .14s}
+#page-network .net-card:hover{border-color:var(--primary-light);background:var(--surface-hover)}
+#page-network .net-person-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:12px}
+#page-network .net-person-add{min-height:42px;white-space:nowrap}
+#page-network .np-search-wrap{min-width:0}
+#page-network .np-search-input{width:100%;min-height:44px;padding:10px 42px 10px 13px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit}
+#page-network .np-search-drop{z-index:240}
+#page-network .meet-bar{padding:9px 11px;border:1px solid var(--border-light);border-radius:11px;background:var(--surface)}
+#page-network .meet-sort-btn{min-height:34px;padding:6px 11px;border-radius:9px}
+#page-network .meet-tbl{border-color:var(--border-light);border-radius:13px}
+#page-network .meet-hd{height:34px;padding:0 12px;background:var(--surface-hover)}
+#page-network .meet-row{min-height:42px;height:auto;padding:5px 12px}
+#page-network .meet-add-btn{min-height:30px;padding:5px 9px;border-radius:8px}
+#page-network .nt-add{gap:10px;margin-bottom:14px;padding:14px;border:1px solid var(--border-light);border-radius:13px;background:var(--surface)}
+#page-network .nt-add-row{gap:8px}
+#page-network .nt-add-date{flex-basis:150px;min-height:42px}
+#page-network .nt-add-text,#page-network .nt-edit-box{min-height:108px;max-height:45dvh;padding:12px 14px;border-color:var(--border-light);border-radius:11px;font-size:15px;line-height:1.75}
+#page-network .nt-flow{padding:0 2px}
+#page-network .nt-item{padding:11px 4px;line-height:1.65}
+#page-network .nt-ops{opacity:.82}
+#page-network .net-inline-edit{padding:10px;border:1px solid var(--border-light);border-left:3px solid var(--primary);border-radius:10px}
+#page-network .member-row{gap:8px;margin-bottom:9px}
+#page-network .member-row input,#page-network .member-row select{min-height:42px}
+@media(max-width:768px){
+  #page-network>.page-header{margin-bottom:14px}
+  #page-network .net-tabs{position:sticky;top:0;z-index:30;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0 -2px 12px;padding:3px}
+  #page-network .net-tabs button{min-height:42px;padding:6px 3px;font-size:12px;white-space:nowrap}
+  #page-network .net-person-tools{grid-template-columns:minmax(0,1fr);gap:8px}
+  #page-network .net-person-add{width:100%;justify-content:center}
+  #page-network .meet-bar{gap:6px;padding:8px;align-items:flex-start}
+  #page-network #meetCount{width:100%;margin-left:0!important}
+  #page-network .meet-hd{display:none}
+  #page-network .meet-row{gap:6px;min-height:46px;padding:7px 9px}
+  #page-network .meet-nm{min-width:45px;max-width:74px}
+  #page-network .meet-plan{min-width:64px;font-size:11px}
+  #page-network .meet-stat{font-size:11.5px}
+  #page-network .nt-add{padding:11px}
+  #page-network .nt-add-row{display:grid;grid-template-columns:minmax(0,1fr)}
+  #page-network .nt-add-date{width:100%;min-width:0}
+  #page-network .nt-add-text,#page-network .nt-edit-box{min-height:120px;font-size:16px;max-height:42dvh}
+  #page-network .nt-add-row .btn{min-height:44px}
+  #page-network .net-card{padding:13px}
+  #page-network .member-row input,#page-network .member-row select{min-height:44px;font-size:16px}
+}
+@media(max-width:380px){#page-network .net-tabs button{font-size:11px;padding-inline:1px}#page-network .meet-nm{max-width:64px}#page-network .meet-plan{min-width:58px}}
+/* ===== Daily notes / Phase 3 ===== */
+#page-daily.active{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+#page-daily>.page-header{order:0}
+#page-daily>.life-tabs{order:1}
+#page-daily>.daily-workspace{order:2}
+#page-daily>#dailyHighlightCard{order:3;margin-top:14px!important}
+#page-daily>#habitTodayCard{order:4;margin-top:12px!important}
+
+#page-daily .daily-page-header{align-items:center}
+#page-daily .daily-page-actions{display:flex;align-items:center;gap:7px}
+#page-daily .daily-workspace{display:grid;grid-template-columns:minmax(250px,290px) minmax(0,1fr);align-items:start;gap:18px}
+#page-daily .daily-sidebar,#page-daily .daily-editor-column{min-width:0}
+#page-daily .daily-sidebar>.card{margin:0}
+#page-daily #dailyHighlightCard{margin-bottom:12px!important}
+#page-daily #habitTodayCard{margin-bottom:12px!important}
+#page-daily .daily-editor-column>.card{border-color:var(--border-light)}
+#page-daily .daily-editor-column>.card>.card-body{padding:22px}
+#page-daily .daily-section{margin-bottom:21px}
+#page-daily .daily-main-label{font-size:16px;font-weight:650;margin-bottom:5px}
+#page-daily .daily-section-label{gap:8px;flex-wrap:wrap}
+#page-daily .daily-section-hint,#page-daily .daily-section-hint-inline{color:var(--text-muted);font-size:12px;font-weight:400}
+#page-daily .daily-pull-todos{margin-left:auto}
+#page-daily .dblk-list{gap:12px}
+#page-daily .dblk-empty{min-height:124px;display:grid;place-items:center;padding:22px;color:var(--text-secondary);background:var(--surface-hover)}
+#page-daily .dblk-text{min-height:78px;padding:14px 15px;border-color:var(--border-light);line-height:1.8}
+#page-daily .dblk-text:focus,#page-daily .daily-textarea:focus,#page-daily .daily-tag-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent)}
+#page-daily .dblk-addbar{padding-top:3px}
+#page-daily .dblk-addbtn{min-height:40px;padding:8px 13px;background:var(--surface);border-color:var(--border)}
+#page-daily .daily-textarea{min-height:112px;max-height:50vh;padding:13px 14px;border-color:var(--border-light);line-height:1.8}
+#page-daily .daily-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 9px}
+#page-daily .daily-tag-input{min-width:0;min-height:42px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+#page-daily .daily-savebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px;padding-top:15px;border-top:1px solid var(--border-light)}
+#page-daily .daily-savebar .btn{min-width:126px;justify-content:center}
+@media(max-width:900px){#page-daily .daily-workspace{grid-template-columns:minmax(220px,250px) minmax(0,1fr);gap:12px}}
+@media(max-width:768px){
+  #page-daily .daily-page-header{align-items:flex-start}
+  #page-daily .daily-page-actions{gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:65%}
+  #page-daily .daily-workspace{grid-template-columns:minmax(0,1fr);gap:12px}
+  #page-daily .daily-editor-column{order:-1}
+  #page-daily .daily-sidebar{display:flex;flex-direction:column;gap:10px}
+  #page-daily #dailyHighlightCard{order:2;margin:0!important}
+  #page-daily #habitTodayCard{order:1;margin:0!important}
+  #page-daily .daily-sidebar>div:not(#dailyHighlightCard):not(#habitTodayCard){order:0}
+  #page-daily .daily-editor-column>.card>.card-body{padding:16px}
+  #page-daily .daily-section{margin-bottom:18px}
+  #page-daily .daily-section-label{align-items:center}
+  #page-daily .daily-pull-todos{margin-left:auto}
+  #page-daily .dblk-addbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #page-daily .dblk-hint{grid-column:1/-1;line-height:1.5}
+  #page-daily .dblk-addbtn{display:flex;align-items:center;justify-content:center;min-height:44px}
+  #page-daily .dblk-text{min-height:88px;font-size:16px}
+  #page-daily .daily-textarea,#page-daily .daily-tag-input{font-size:16px}
+  #page-daily .daily-textarea{min-height:132px;max-height:45dvh}
+  #page-daily .daily-savebar{position:sticky;bottom:0;z-index:80;margin:8px -16px -16px;padding:11px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--border-light);border-radius:0 0 var(--radius) var(--radius)}
+  #page-daily .daily-savebar .btn{min-height:44px}
+  #page-daily .daily-page-actions .daily-header-save{display:none}
+}
+@media(max-width:420px){#page-daily .daily-page-actions{max-width:72%}#page-daily .daily-pull-todos{font-size:11px;padding-inline:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* ===== Todos / Phase 2 ===== */
+#page-todos .todos-page-header{align-items:center;margin-bottom:18px}
+#page-todos .todos-heading{min-width:0}
+#page-todos .todos-header-actions{display:flex;align-items:center;gap:8px}
+#page-todos .todos-view-switch{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border-light);border-radius:11px;background:var(--surface-hover)}
+#page-todos .todos-mode-btn{min-height:34px;padding:5px 10px;border-color:transparent;background:transparent;color:var(--text-secondary)}
+#page-todos #todosListModeBtn[aria-pressed="true"],#page-todos #todosMonthModeBtn[aria-pressed="true"]{background:var(--surface);border-color:var(--border-light);color:var(--primary);box-shadow:var(--shadow)}
+#page-todos #todosBacklogBtn[aria-pressed="true"]{background:var(--warning-bg);border-color:var(--warning);color:var(--warning)}
+#page-todos .todos-week-mode-btn[hidden],#page-todos #todosListModeBtn[hidden],#page-todos #todosMonthModeBtn[hidden]{display:none}
+#page-todos .todos-debug-btn{font-size:20px;color:var(--text-muted)}
+#page-todos .todos-workspace{min-width:0}
+#page-todos .todos-list-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:0 2px}
+#page-todos .todos-list-heading{display:flex;align-items:baseline;gap:10px;min-width:0}
+#page-todos .todos-list-heading-main{font-size:14px;font-weight:600}
+#page-todos .todos-list-heading-sub{font-size:12px;color:var(--text-muted)}
+#page-todos .todos-calendar-card{overflow:hidden}
+#page-todos .todos-calendar-body{padding:14px 16px}
+#page-todos .todos-mobile-addbar{display:none}
+#page-todos .daily-cal-head{margin-bottom:12px}
+#page-todos .daily-cal-title{font-size:14px;font-weight:600}
+#page-todos .daily-cal-nav button{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--border-light);background:var(--surface);color:var(--text-secondary)}
+#page-todos .daily-cal-week{margin-bottom:5px;color:var(--text-muted);font-size:11px;font-weight:550}
+#page-todos .todo-cal-grid{gap:5px}
+#page-todos .todo-cal-cell{min-height:104px;border:1px solid var(--border-light);border-radius:11px;padding:7px;background:var(--surface);transition:background .14s,border-color .14s}
+#page-todos .todo-cal-cell:hover{background:var(--surface-hover);border-color:var(--border)}
+#page-todos .todo-cal-cell.today{background:var(--primary-bg);border-color:var(--primary-light)}
+#page-todos .todo-cal-cell.selected{outline:2px solid var(--primary);outline-offset:-2px}
+#page-todos .todo-cal-cell .d{font-size:13px;font-weight:600;margin-bottom:4px}
+#page-todos .todo-cal-item{border-radius:6px;margin-top:3px;padding:3px 5px;line-height:1.35}
+#page-todos .todo-cal-more{font-size:11px;color:var(--primary);padding:3px 5px}
+#page-todos .todo-mobile-day{border-bottom:1px solid var(--border-light)}
+#page-todos .todo-mobile-day:not(.empty){padding:10px 0}
+#page-todos .todo-mobile-day .day-label{font-weight:600}
+#page-todos .todo-mobile-day.empty{min-height:38px;padding:7px 4px}
+#page-todos .todo-add-btn{border:1px dashed var(--border);background:var(--surface);color:var(--primary);border-radius:10px;min-height:40px;font-weight:550}
+#page-todos .todo-input-row{gap:8px;margin-top:8px}
+#page-todos .todo-add-input{min-height:44px;border-radius:10px;font-size:16px}
+#page-todos .todo-input-text{min-width:0}
+#page-todos .todo-backlog-head{padding:15px 16px;margin-bottom:10px;background:var(--surface);border:1px solid var(--border-light);border-radius:12px}
+#page-todos .todo-backlog-title{font-size:15px;font-weight:600}
+#page-todos .todo-backlog-row{padding:10px 8px;border-bottom:1px solid var(--border-light)}
+#page-todos .todo-backlog-empty{border:1px dashed var(--border);border-radius:12px;padding:30px 14px}
+#page-todos .todo-tag-chip{min-height:32px;padding:5px 10px}
+@media(max-width:768px){
+  #page-todos .todos-page-header{margin-bottom:14px;align-items:flex-start}
+  #page-todos .todos-page-header{flex-direction:column;align-items:stretch}
+  #page-todos .todos-header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:none;width:100%}
+  #page-todos .todos-header-actions .mobile-menu-btn{order:-1}
+  #page-todos .todos-view-switch{order:5;width:100%;justify-content:flex-end}
+  #page-todos .todos-mode-btn{flex:1;min-width:58px}
+  #page-todos .todos-add-desktop{display:none}
+  #page-todos .todos-debug-btn{width:36px;height:36px}
+  #page-todos .todos-list-tools{margin-bottom:8px}
+  #page-todos .todos-list-heading-sub{display:none}
+  #page-todos .todos-calendar-card{border-radius:13px}
+  #page-todos .todos-calendar-body{padding:12px}
+  #page-todos .todos-mobile-addbar{display:flex;position:fixed;z-index:90;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));justify-content:center;pointer-events:none;transition:transform .16s}
+  #page-todos .todos-mobile-addbar .btn{width:min(100%,430px);min-height:46px;justify-content:center;pointer-events:auto;box-shadow:var(--shadow-md)}
+  #page-todos #todosMobileAddArea:has(.todo-input-row) .todo-add-btn{display:none}
+  #page-todos .todos-workspace:has(#todosMobileAddArea .todo-input-row) + .todos-mobile-addbar{display:none!important}
+  body:has(#page-todos input:focus,#page-todos textarea:focus,#page-todos select:focus) #page-todos .todos-mobile-addbar{transform:translateY(120%)}
+  #page-todos .todo-add-btn{width:100%}
+  #page-todos .todo-cal-cell{min-height:78px;padding:4px;border-radius:8px}
+  #page-todos .todo-cal-item{font-size:11px;padding:2px 4px}
+  #page-todos .todo-mobile-day:not(.empty){padding:8px 2px}
+  #page-todos .todo-backlog-head{padding:12px}
+}
+@media(max-width:420px){
+  #page-todos .todos-header-actions{max-width:68%}
+  #page-todos .todos-header-actions .btn-sm{padding-inline:9px}
+  #page-todos .daily-cal-nav button{min-width:34px}
+}
+
+/* ===== Finance / Phase 5 ===== */
+#page-finance>.page-header{align-items:center;margin-bottom:16px}
+#page-finance>.page-header>div:last-child{display:flex;align-items:center;gap:8px}
+#page-finance .stat-grid.compact{gap:12px;margin-bottom:18px}
+#page-finance .stat-grid.compact .stat-card{min-width:0;padding:15px 16px;border-color:var(--border-light);box-shadow:none}
+#page-finance .stat-grid.compact .stat-label{font-size:11.5px;line-height:1.45}
+#page-finance .stat-grid.compact .stat-value{font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+#page-finance .finance-section{margin-bottom:16px;border-color:var(--border-light);overflow:hidden}
+#page-finance .finance-section>.card-header{min-height:54px;padding:12px 16px;gap:12px}
+#page-finance .finance-section .card-title{font-size:15px;letter-spacing:-.01em}
+#page-finance .finance-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;min-width:0}
+#page-finance .finance-toolbar .form-select{min-height:38px;border-radius:9px}
+#page-finance .finance-toolbar .btn{min-height:36px}
+#page-finance .finance-hint{padding:10px 15px!important;background:var(--surface-hover)!important;border-top:1px solid var(--border-light)}
+#page-finance .finance-hint p{color:var(--text-secondary)!important;font-size:12px;line-height:1.65}
+#page-finance .finance-section .table-wrap{border-radius:0}
+#page-finance .finance-section .chart-container{height:260px}
+#page-finance .finance-chart-select{display:flex;align-items:center;gap:8px;min-width:0}
+#page-finance .finance-chart-select .form-select{min-width:160px}
+#page-finance .finance-muted{font-size:11.5px;color:var(--text-muted)}
+#page-finance #stockTableWrap table{font-size:12.5px}
+#page-finance #stockTableWrap th,#page-finance #stockTableWrap td{padding-top:7px;padding-bottom:7px}
+#page-finance #investAccountTableWrap th,#page-finance #investAccountTableWrap td{padding:9px 10px}
+#page-finance #passiveTableWrap th,#page-finance #passiveTableWrap td{padding:8px 10px}
+#page-finance #accountTableWrap th,#page-finance #accountTableWrap td{padding:8px 10px}
+#page-finance .finance-news-card .card-body{padding:0 16px}
+@media(max-width:900px){#page-finance .stat-grid.compact{gap:9px}#page-finance .finance-section>.card-header{align-items:flex-start}}
+@media(max-width:768px){
+#page-finance>.page-header{align-items:flex-start;margin-bottom:13px}
+#page-finance>.page-header>div:first-child{min-width:0}
+#page-finance>.page-header>div:last-child{gap:5px}
+#page-finance>.page-header .btn{min-height:38px;padding:7px 10px;font-size:12px;white-space:nowrap}
+#page-finance .stat-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#page-finance .stat-grid.compact .stat-card{padding:12px 11px;border-radius:12px}
+#page-finance .stat-grid.compact .stat-icon{font-size:18px}
+#page-finance .stat-grid.compact .stat-label{font-size:10.5px}
+#page-finance .stat-grid.compact .stat-value{font-size:clamp(16px,4.8vw,22px);overflow-wrap:anywhere}
+#page-finance .stat-grid.compact .stat-trend{font-size:10px}
+#page-finance .stat-grid.compact .btn{min-height:34px;font-size:11px;padding:5px 7px}
+#page-finance .finance-section{margin-bottom:12px;border-radius:13px}
+#page-finance .finance-section>.card-header{padding:11px 12px;min-height:48px}
+#page-finance .finance-section .card-title{font-size:14px}
+#page-finance .finance-toolbar{justify-content:flex-start;width:100%;gap:6px}
+#page-finance .finance-toolbar .form-select{flex:1 1 120px;min-width:0;max-width:100%;font-size:16px!important}
+#page-finance .finance-toolbar .btn{flex:1 1 auto;justify-content:center;min-height:40px;padding:7px 8px;font-size:11.5px;white-space:normal}
+#page-finance .finance-hint{padding:9px 12px!important}
+#page-finance .finance-section .chart-container{height:220px}
+#page-finance .finance-chart-select{width:100%;flex-wrap:wrap}
+#page-finance .finance-chart-select .form-select{flex:1;min-width:0;font-size:16px!important}
+#page-finance .finance-section .card-body{padding:12px}
+#page-finance #stockTableWrap table{min-width:600px}
+#page-finance #investAccountTableWrap table{min-width:620px}
+#page-finance #passiveTableWrap table{min-width:520px}
+#page-finance #accountTableWrap table{min-width:620px}
+#page-finance .finance-news-card .card-body{padding:0 12px}
+}
+@media(max-width:390px){#page-finance .stat-grid.compact .stat-card{padding:10px 9px}#page-finance .stat-grid.compact .stat-value{font-size:16px}#page-finance>.page-header .btn{padding-inline:8px}}
+
+
+/* ===== Media / Phase 6 ===== */
+#page-media>.page-header{align-items:center;margin-bottom:16px}
+#page-media .media-page-actions{display:flex;align-items:center;gap:8px}
+#page-media #mediaStatsWrap{margin-bottom:16px}
+#page-media .media-stats-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+#page-media .media-stat-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px;min-width:0;padding:11px 13px;border:1px solid var(--border-light);border-left:3px solid var(--media-accent,var(--primary));border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+#page-media .media-total-card{--media-accent:var(--primary)}
+#page-media .media-stat-icon{font-size:17px;line-height:1}
+#page-media .media-stat-label{min-width:0;color:var(--text-muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-media .media-stat-card strong{font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}
+#page-media .media-library-card{border-color:var(--border-light);overflow:hidden}
+#page-media .media-library-head{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px;padding:14px 16px}
+#page-media .media-library-head .card-title{font-size:15px}
+#page-media .media-library-meta{justify-self:end;font-size:12px;color:var(--text-muted)}
+#page-media .media-filter-bar{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#page-media .media-filter-bar .btn{min-height:34px;padding:6px 11px;border-radius:9px}
+#page-media .media-grid-wrap{padding:14px 16px!important}
+#page-media .media-grid{grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px}
+#page-media .media-card{min-height:96px;border-color:var(--border-light);border-radius:12px;box-shadow:none;transition:border-color .16s,background .16s}
+#page-media .media-card:hover{transform:none;box-shadow:var(--shadow);background:var(--surface-hover);border-color:var(--primary-light)}
+#page-media .media-card-cover{width:64px;height:94px;object-fit:cover;background:var(--surface-hover)}
+#page-media .media-card-body{padding:9px 10px 5px;gap:5px}
+#page-media .media-card-body .media-title{font-size:13px;line-height:1.45}
+#page-media .media-date-row{font-size:11px;line-height:1.4;flex-wrap:wrap}
+#page-media .media-related{font-size:11px;line-height:1.5;padding:5px 7px;border-radius:7px}
+#page-media .media-card-foot{padding:4px 10px 8px}
+#page-media .media-type-chip{padding:3px 8px;border-radius:7px;font-size:10.5px}
+#page-media .media-card-foot .btn-icon{width:32px;height:32px;font-size:13px!important}
+#page-media .media-group-title{display:flex;align-items:center;gap:8px;margin:18px 2px 9px;color:var(--text-secondary);font-size:12px;font-weight:600}
+#page-media .media-group-title:first-child{margin-top:2px}
+#page-media .media-group-title:after{content:"";height:1px;flex:1;background:var(--border-light)}
+#mediaModal .modal{max-height:min(90dvh,860px);display:flex;flex-direction:column;overflow:hidden}
+#mediaModal .modal-header,#mediaModal .modal-footer{flex:0 0 auto}
+#mediaModal .modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#mediaModal .form-input,#mediaModal .form-select,#mediaModal .form-textarea{min-height:42px}
+#mediaModal #mediaNotes{min-height:92px}
+@media(max-width:900px){#page-media .media-stats-row{gap:7px}#page-media .media-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+@media(max-width:768px){
+#page-media>.page-header{align-items:flex-start;margin-bottom:13px}
+#page-media .media-page-actions{gap:5px}
+#page-media .media-page-actions>.btn{min-height:40px;padding:7px 10px;font-size:12px;white-space:nowrap}
+#page-media .media-stats-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#page-media .media-stat-card{grid-template-columns:auto 1fr;gap:5px;padding:9px 8px;border-radius:10px}
+#page-media .media-stat-card strong{grid-column:1/-1;font-size:18px}
+#page-media .media-stat-icon{font-size:15px}
+#page-media .media-stat-label{font-size:10px}
+#page-media .media-library-head{grid-template-columns:minmax(0,1fr) auto;gap:7px 8px;padding:12px}
+#page-media .media-library-head .card-title{font-size:14px}
+#page-media .media-library-meta{font-size:11px}
+#page-media .media-filter-bar{gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:1px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#page-media .media-filter-bar::-webkit-scrollbar{display:none}
+#page-media .media-filter-bar .btn{flex:0 0 auto;min-height:38px;padding:7px 10px;font-size:12px}
+#page-media .media-grid-wrap{padding:10px 11px!important}
+#page-media .media-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+#page-media .media-card{min-height:102px;border-radius:11px}
+#page-media .media-card-cover{width:68px;height:100px}
+#page-media .media-card-body{padding:9px 9px 4px}
+#page-media .media-card-body .media-title{font-size:13px}
+#page-media .media-card-foot{padding:3px 9px 6px}
+#page-media .media-card-foot .btn-icon{width:36px;height:36px}
+#page-media .media-group-title{margin:15px 2px 7px}
+#mediaModal .modal-overlay{align-items:flex-end;padding:0}
+#mediaModal .modal{width:100%;max-width:none;height:min(92dvh,900px);max-height:calc(100dvh - env(safe-area-inset-top,0px));border-radius:18px 18px 0 0}
+#mediaModal .modal-header{padding:13px 16px}
+#mediaModal .modal-title{font-size:16px}
+#mediaModal .modal-body{padding:16px;overscroll-behavior:contain}
+#mediaModal .modal-footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface)}
+#mediaModal .modal-footer .btn{min-height:44px;min-width:90px}
+#mediaModal .form-label{margin-bottom:5px}
+#mediaModal .form-input,#mediaModal .form-select,#mediaModal .form-textarea{font-size:16px;min-height:44px}
+#mediaModal #mediaCoverUrl{font-size:16px!important}
+#mediaModal .cover-drop-zone{min-height:82px;padding:10px}
+#mediaModal #mediaNotes{min-height:100px}
+}
+@media(max-width:380px){#page-media .media-stats-row{gap:5px}#page-media .media-stat-card{padding:8px 6px}#page-media .media-stat-label{font-size:9.5px}#page-media .media-filter-bar .btn{padding-inline:9px}}
+
+
+/* ===== Data management / Phase 7 ===== */
+#page-export>.page-header{align-items:center;margin-bottom:16px}
+#page-export .export-backup-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#page-export .export-action-card,#page-export .export-status-card{min-width:0;border-color:var(--border-light);overflow:hidden}
+#page-export .export-action-card .card-header,#page-export .export-status-card .card-header{padding:13px 16px;min-height:52px}
+#page-export .export-action-card .card-title,#page-export .export-status-card .card-title{font-size:14px}
+#page-export .export-action-card .card-body{padding:14px 16px}
+#page-export .export-action-card p{line-height:1.65}
+#page-export .export-action-card .btn{min-height:40px}
+#page-export .export-restore-card .card-body{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#page-export .export-restore-card .card-body>p{flex:1 0 100%;margin-bottom:2px}
+#page-export .export-restore-card .card-body>label{margin:0;min-height:40px;display:inline-flex;align-items:center}
+#page-export .export-status-card{margin:0 0 12px!important}
+#page-export .export-status-card .card-body{padding:14px 16px}
+#page-export #sysStatusBody{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin-top:0!important}
+#page-export #sysStatusBody>div{min-width:0}
+#page-export #cloudLoginPanel{margin-top:12px;padding:11px 13px;border:1px solid var(--border-light);border-radius:11px;background:var(--surface-hover)}
+#page-export #cloudLoginPanel summary{font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;min-height:30px;display:flex;align-items:center}
+#page-export #cloudLoginPanel form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;margin-top:10px}
+#page-export #cloudLoginPanel form>p:first-child,#page-export #cloudLoginStatus{grid-column:1/-1}
+#page-export #cloudLoginPanel form>label{font-size:12px;color:var(--text-muted)}
+#page-export #cloudLoginPanel .form-input{min-width:0;min-height:40px}
+#page-export #cloudLoginPanel form>button{justify-self:start;min-height:38px}
+#page-export #dbUsageBody{min-height:52px}
+#page-export .export-tool-card{margin:0 0 12px!important}
+#page-export .export-tool-card .card-body>p{max-width:850px;line-height:1.7}
+#page-export .export-tool-actions{display:flex;gap:8px;flex-wrap:wrap}
+#page-export .export-tool-actions .btn{min-height:40px}
+#page-export .export-danger-card{border-color:color-mix(in srgb,var(--danger) 35%,var(--border-light));background:color-mix(in srgb,var(--danger-bg) 30%,var(--surface))}
+#page-export .export-danger-card .card-header{background:transparent}
+#page-export .export-danger-card .card-body{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#page-export .export-danger-card .card-body p{margin:0;line-height:1.6}
+#page-export .export-about-card{margin-bottom:0!important}
+#page-export .export-about-card p{line-height:1.75}
+@media(max-width:768px){
+#page-export>.page-header{align-items:flex-start;margin-bottom:13px}
+#page-export .export-backup-grid{grid-template-columns:minmax(0,1fr);gap:9px;margin-bottom:12px}
+#page-export .export-action-card .card-header,#page-export .export-status-card .card-header{min-height:46px;padding:11px 12px}
+#page-export .export-action-card .card-body,#page-export .export-status-card .card-body{padding:12px}
+#page-export .export-action-card p{font-size:12px}
+#page-export .export-action-card .btn{width:100%;justify-content:center;min-height:44px}
+#page-export .export-restore-card .card-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#page-export .export-restore-card .card-body>p{grid-column:1/-1;margin-bottom:2px}
+#page-export .export-restore-card .card-body>label{width:100%;justify-content:center;padding:7px 8px;font-size:11.5px}
+#page-export .export-restore-card .card-body>label[for="importFile"]{grid-column:1/-1}
+#page-export #sysStatusBody{grid-template-columns:minmax(0,1fr);gap:0}
+#page-export #cloudLoginPanel{padding:9px 10px}
+#page-export #cloudLoginPanel form{grid-template-columns:minmax(0,1fr);gap:6px}
+#page-export #cloudLoginPanel form>p:first-child,#page-export #cloudLoginStatus{grid-column:auto}
+#page-export #cloudLoginPanel .form-input{font-size:16px;min-height:44px}
+#page-export #cloudLoginPanel form>button{width:100%;justify-content:center;min-height:44px}
+#page-export .export-tool-card{margin-bottom:10px!important}
+#page-export .export-tool-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#page-export .export-tool-actions .btn{min-height:42px;justify-content:center;padding:7px 8px;font-size:11.5px}
+#page-export .export-danger-card .card-body{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr)}
+#page-export .export-danger-card .card-body .btn{width:100%;justify-content:center;min-height:44px}
+#page-export .export-about-card .card-body{padding:12px}
+}
+@media(max-width:380px){#page-export .export-restore-card .card-body{grid-template-columns:minmax(0,1fr)}#page-export .export-restore-card .card-body>label[for="importFile"]{grid-column:auto}#page-export .export-tool-actions{grid-template-columns:minmax(0,1fr)}}
+
+
+/* ===== Health / Phase 8 ===== */
+#page-health>.health-page-header{align-items:center;margin-bottom:16px}
+#page-health .health-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--border-light);border-radius:13px;background:var(--surface-hover)}
+#page-health .health-tabs .health-tab{min-width:0;min-height:40px;padding:7px 9px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:10px;font-size:12.5px;font-weight:550;transition:background .14s,color .14s,border-color .14s;cursor:pointer}
+#page-health .health-tabs .health-tab:hover{background:var(--surface);color:var(--text)}
+#page-health .health-tabs .health-tab.active{background:var(--surface);border-color:var(--border-light);color:var(--primary);box-shadow:var(--shadow)}
+#page-health .health-pane>.stat-grid{gap:11px;margin:0 0 14px}
+#page-health .health-pane>.stat-grid .stat-card{min-width:0;padding:13px 14px;border-color:var(--border-light);box-shadow:none}
+#page-health .health-pane .card{border-color:var(--border-light);overflow:hidden}
+#page-health .health-pane .card-header{min-height:50px;padding:11px 15px;gap:10px}
+#page-health .health-pane .card-header .card-title{font-size:14px}
+#page-health .health-pane .card-body{padding:13px 15px}
+#page-health .health-pane .chart-container{height:238px}
+#page-health .health-pane-toolbar{margin-bottom:12px;gap:8px}
+#page-health .health-pane-toolbar>.btn{min-height:40px}
+#page-health .health-pane .table-wrap{border-radius:0 0 var(--radius-sm) var(--radius-sm)}
+#page-health #fitnessCalWrap{min-width:0}
+#page-health #medStats{flex:1 1 auto;min-width:0}
+#page-health .med-list,#page-health .hn-list{gap:9px}
+#page-health .med-card,#page-health .hn-card{padding:13px 15px;border-color:var(--border-light);border-radius:12px}
+#page-health .med-name,#page-health .hn-title{font-size:14px}
+#page-health .med-notes{font-size:12.5px;line-height:1.65}
+#page-health .hn-content{font-size:13.5px;line-height:1.7}
+#page-health .hn-filters{min-width:0;gap:5px}
+#page-health .hn-chip{min-height:34px;display:inline-flex;align-items:center}
+#page-health .health-pane .form-input,#page-health .health-pane .form-select,#page-health .health-pane .form-textarea{min-height:42px}
+#page-health #sleepTableWrap th,#page-health #sleepTableWrap td,#page-health #fitnessTableWrap th,#page-health #fitnessTableWrap td{padding-top:8px;padding-bottom:8px}
+@media(max-width:900px){#page-health .health-pane>.stat-grid{gap:8px}#page-health .health-pane>.stat-grid .stat-card{padding:11px}}
+@media(max-width:768px){
+#page-health>.health-page-header{align-items:flex-start;margin-bottom:13px}
+#page-health .health-tabs{position:sticky;top:0;z-index:25;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0 0 12px;padding:3px}
+#page-health .health-tabs .health-tab{min-height:42px;padding:6px 2px;font-size:11px;white-space:nowrap}
+#page-health .health-pane>.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:11px}
+#page-health .health-pane>.stat-grid .stat-card{padding:10px 10px;border-radius:11px}
+#page-health .health-pane>.stat-grid .stat-icon{font-size:17px}
+#page-health .health-pane>.stat-grid .stat-label{font-size:10.5px}
+#page-health .health-pane>.stat-grid .stat-value{font-size:clamp(16px,4.5vw,21px)}
+#page-health .health-pane .card{margin-bottom:11px!important;border-radius:12px}
+#page-health .health-pane .card-header{align-items:flex-start;flex-wrap:wrap;padding:10px 11px;min-height:44px}
+#page-health .health-pane .card-body{padding:10px 11px}
+#page-health .health-pane .chart-container{height:210px}
+#page-health .health-pane-toolbar{align-items:stretch;flex-wrap:wrap}
+#page-health .health-pane-toolbar>.btn{min-height:42px;justify-content:center}
+#page-health #pane-sleep .card-header>div:last-child{gap:7px!important;flex-wrap:wrap;font-size:10px!important}
+#page-health #pane-fitness .card-header>div:last-child{width:100%;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important}
+#page-health #pane-fitness .card-header>div:last-child .btn{min-height:36px;padding:5px 4px;font-size:10.5px;white-space:nowrap}
+#page-health .med-card,#page-health .hn-card{padding:11px;border-radius:11px}
+#page-health .med-body{gap:10px}
+#page-health .med-side{flex-basis:82px}
+#page-health .med-photo{width:82px;height:82px;border-radius:9px}
+#page-health .med-more .med-thumb{width:32px;height:32px}
+#page-health .med-name,#page-health .hn-title{font-size:14px}
+#page-health .med-fields{font-size:12px}
+#page-health .med-notes{font-size:12px}
+#page-health .health-pane .table-wrap{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#page-health .hn-filters{width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#page-health .hn-filters::-webkit-scrollbar{display:none}
+#page-health .hn-chip{flex:0 0 auto;min-height:38px;padding:6px 10px}
+#page-health .health-pane .form-input,#page-health .health-pane .form-select,#page-health .health-pane .form-textarea{font-size:16px;min-height:44px}
+}
+@media(max-width:380px){#page-health .health-tabs .health-tab{font-size:10px}#page-health .med-side{flex-basis:70px}#page-health .med-photo{width:70px;height:70px}}
+#page-health .health-editor-overlay .modal{display:flex;flex-direction:column;overflow:hidden;max-height:min(90dvh,860px)}
+#page-health .health-editor-overlay .modal-header,#page-health .health-editor-overlay .modal-footer{flex:0 0 auto}
+#page-health .health-editor-overlay .modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#page-health .health-editor-overlay .form-input,#page-health .health-editor-overlay .form-select,#page-health .health-editor-overlay .form-textarea{min-height:42px}
+#page-health .health-editor-overlay .form-textarea{min-height:92px}
+@media(max-width:768px){
+#page-health .health-editor-overlay.modal-overlay{align-items:flex-end;padding:0}
+#page-health .health-editor-overlay .modal{width:100%;max-width:none;height:min(90dvh,860px);max-height:calc(100dvh - env(safe-area-inset-top,0px));border-radius:18px 18px 0 0}
+#page-health .health-editor-overlay .modal-header{padding:13px 16px}
+#page-health .health-editor-overlay .modal-title{font-size:16px}
+#page-health .health-editor-overlay .modal-body{padding:15px 16px}
+#page-health .health-editor-overlay .modal-footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface)}
+#page-health .health-editor-overlay .modal-footer .btn{min-height:44px;min-width:88px}
+#page-health .health-editor-overlay .form-input,#page-health .health-editor-overlay .form-select,#page-health .health-editor-overlay .form-textarea{font-size:16px;min-height:44px}
+#page-health .health-editor-overlay .form-textarea{min-height:100px}
+}
+
+
+
+/* ===== Vault / Phase 9 ===== */
+#page-vault>.page-header{align-items:center;margin-bottom:16px}
+#page-vault .vault-gate{max-width:460px;margin:5vh auto 0;padding:29px 26px 24px;border-color:var(--border-light);box-shadow:var(--shadow-md)}
+#page-vault .vault-lock-ico{width:56px;height:56px;margin:0 auto 12px;display:grid;place-items:center;border-radius:18px;background:var(--primary-bg);font-size:27px}
+#page-vault .vault-gate-title{font-size:18px;letter-spacing:-.01em}
+#page-vault .vault-gate-desc{max-width:340px;margin:0 auto 17px;line-height:1.7}
+#page-vault .vault-form{gap:11px}
+#page-vault .vault-form .form-input{min-height:44px;border-radius:10px}
+#page-vault .vault-note{margin-top:2px;padding:9px 11px;line-height:1.7;text-align:left}
+#page-vault .vault-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) auto auto auto;gap:8px;padding:10px;border:1px solid var(--border-light);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);margin-bottom:12px}
+#page-vault .vault-search{min-width:0;min-height:40px;border-radius:9px}
+#page-vault .vault-toolbar>.btn{min-height:40px;white-space:nowrap}
+#page-vault .vault-list{gap:0}
+#page-vault .vault-cat{padding:7px 9px;margin-top:10px;border-radius:10px 10px 0 0;background:var(--surface-hover)}
+#page-vault .vault-cat:first-child{margin-top:0}
+#page-vault .vault-cat-caret{width:27px;height:27px;display:grid;place-items:center;border-radius:7px;background:var(--surface);font-size:12px}
+#page-vault .vault-cat-name{font-size:13px}
+#page-vault .vault-cat-count{padding:2px 7px;border-radius:20px;background:var(--surface);font-variant-numeric:tabular-nums}
+#page-vault .vault-cat-ops button{min-width:29px;min-height:29px}
+#page-vault .vault-row{min-height:38px;padding:5px 9px;gap:10px;border-color:var(--border-light)}
+#page-vault .vault-items .vault-row:first-child{border-radius:0}
+#page-vault .vault-items .vault-row:last-child{border-radius:0 0 9px 9px}
+#page-vault .vault-row .c-name{font-size:12.5px}
+#page-vault .vault-row .c-acct,#page-vault .vault-row .c-pw{font-size:12px}
+#page-vault .vault-row .c-note{font-size:11.5px}
+#page-vault .vault-row .vault-actions .btn-icon{width:30px;height:30px;font-size:13px}
+#page-vault .vault-foot{padding:9px 2px 0;gap:12px;font-size:11px}
+#page-vault .vault-foot .vault-link{min-height:36px;padding:7px 10px;border:1px solid var(--border-light);border-radius:9px;background:var(--surface);text-decoration:none}
+@media(max-width:900px){#page-vault .vault-toolbar{grid-template-columns:minmax(140px,1fr) auto auto auto;gap:6px}#page-vault .vault-toolbar>.btn{padding-inline:9px}}
+@media(max-width:768px){
+#page-vault>.page-header{align-items:flex-start;margin-bottom:13px}
+#page-vault .vault-gate{max-width:none;margin:3vh 0 0;padding:23px 17px 19px;border-radius:15px}
+#page-vault .vault-gate-title{font-size:17px}
+#page-vault .vault-gate-desc{font-size:12.5px;margin-bottom:14px}
+#page-vault .vault-form{gap:10px}
+#page-vault .vault-form .form-input{font-size:16px;min-height:46px}
+#page-vault .vault-gate-btn{min-height:46px}
+#page-vault .vault-note{font-size:11px}
+#page-vault .vault-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px;margin-bottom:9px;position:sticky;top:0;z-index:20}
+#page-vault .vault-search{grid-column:1/-1;width:100%;min-height:44px;font-size:16px;padding:10px 12px}
+#page-vault .vault-toolbar>.btn{min-width:0;min-height:42px;padding:6px 7px;justify-content:center;font-size:11px}
+#page-vault .vault-cat{margin-top:8px;padding:6px 6px}
+#page-vault .vault-cat-caret{width:32px;height:32px}
+#page-vault .vault-cat-name{font-size:12px;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-vault .vault-cat-count{font-size:10px}
+#page-vault .vault-cat-ops{gap:2px}
+#page-vault .vault-cat-ops button{min-width:34px;min-height:34px;padding:3px 5px}
+#page-vault .vault-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,60px) minmax(0,1fr) auto;gap:4px;padding:5px 5px;min-height:40px;font-size:11px}
+#page-vault .vault-row .c-name{font-size:11.5px}
+#page-vault .vault-row .c-acct,#page-vault .vault-row .c-pw{font-size:10.5px}
+#page-vault .vault-row .c-note{font-size:10px}
+#page-vault .vault-row .vault-actions{gap:0}
+#page-vault .vault-row .vault-actions .btn-icon{width:26px;height:34px;font-size:11px}
+#page-vault .vault-foot{align-items:flex-start;flex-direction:column;gap:5px;margin-top:9px}
+#page-vault .vault-foot .vault-link{align-self:flex-end}
+}
+@media(max-width:380px){#page-vault .vault-toolbar{gap:4px;padding:6px}#page-vault .vault-toolbar>.btn{padding-inline:4px;font-size:10px}#page-vault .vault-cat-name{max-width:38%}#page-vault .vault-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,54px) minmax(0,.9fr) auto;gap:3px;padding-inline:4px}}
+
+
+/* ===== Goals / Phase 10 ===== */
+#page-goals>.page-header{align-items:center;margin-bottom:17px}
+#page-goals .goals-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+#page-goals .goal-card{min-width:0;border-color:var(--border-light);border-radius:14px;box-shadow:none;min-height:68vh}
+#page-goals .goal-head{min-height:54px;padding:10px 13px;background:var(--surface);gap:10px}
+#page-goals .goal-title{font-size:14px;letter-spacing:.01em;white-space:nowrap}
+#page-goals .goal-tools{gap:5px;flex-wrap:nowrap}
+#page-goals .goal-tool-btn{min-height:32px;padding:5px 9px;border-radius:8px;font-size:11.5px}
+#page-goals .goal-color{width:20px;height:20px;transition:transform .12s,box-shadow .12s}
+#page-goals .goal-color:hover{transform:scale(1.1);box-shadow:0 0 0 3px var(--primary-bg)}
+#page-goals .goal-editor{flex:1;min-height:58vh;padding:18px 20px;font-size:15px;line-height:1.95;overflow-wrap:anywhere;caret-color:var(--primary);border:0;background:var(--surface)}
+#page-goals .goal-editor:focus{background:var(--surface);box-shadow:inset 0 0 0 2px var(--primary-bg)}
+#page-goals .goal-editor.is-empty:before{color:var(--text-muted);font-size:14px}
+#page-goals .goal-foot{min-height:39px;padding:7px 13px;background:var(--surface-hover);border-top:1px solid var(--border-light);font-size:11px}
+#page-goals .goal-saved{font-variant-numeric:tabular-nums}
+@media(max-width:980px){#page-goals .goals-grid{gap:10px}#page-goals .goal-head{align-items:flex-start;flex-direction:column;gap:6px}#page-goals .goal-tools{margin-left:0;flex-wrap:wrap}#page-goals .goal-editor{padding:15px}}
+@media(max-width:768px){
+#page-goals>.page-header{align-items:flex-start;margin-bottom:13px}
+#page-goals .goals-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+#page-goals .goal-card{min-height:0;border-radius:13px}
+#page-goals .goal-head{min-height:0;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;flex-wrap:wrap}
+#page-goals .goal-title{font-size:13px}
+#page-goals .goal-tools{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+#page-goals .goal-tool-btn{min-height:34px;padding:5px 8px;font-size:11px}
+#page-goals .goal-color{width:21px;height:21px}
+#page-goals .goal-editor{min-height:32dvh;max-height:48dvh;padding:14px 13px;font-size:16px;line-height:1.8;overflow-y:auto;overscroll-behavior:contain}
+#page-goals .goal-editor.is-empty:before{font-size:13px}
+#page-goals .goal-foot{min-height:36px;padding:6px 10px;font-size:10.5px}
+#page-goals .goal-saved{min-width:70px;text-align:right}
+}
+@media(max-width:390px){#page-goals .goal-head{padding-inline:8px}#page-goals .goal-tool-btn{padding-inline:6px}#page-goals .goal-tools{gap:3px}#page-goals .goal-color{width:19px;height:19px}#page-goals .goal-editor{min-height:30dvh}}
+
 </style>
 </head>
 <body>
@@ -2519,7 +3146,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 
     <!-- ===== Health Page（睡眠 + 健身 + 用药 + 健康理念） ===== -->
     <div class="page" id="page-health">
-      <div class="page-header">
+      <div class="page-header health-page-header">
         <div>
           <div class="page-title">健康</div>
           <div class="page-subtitle">睡眠 · 健身 · 用药 · 健康理念</div>
@@ -2527,11 +3154,11 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         <button class="mobile-menu-btn" id="mobileMenuBtn2">☰</button>
       </div>
 
-      <div class="health-tabs">
-        <div class="health-tab active" data-tab="sleep" onclick="switchHealthTab('sleep')">😴 睡眠</div>
-        <div class="health-tab" data-tab="fitness" onclick="switchHealthTab('fitness')">💪 健身</div>
-        <div class="health-tab" data-tab="medication" onclick="switchHealthTab('medication')">💊 用药</div>
-        <div class="health-tab" data-tab="healthnotes" onclick="switchHealthTab('healthnotes')">💡 健康理念</div>
+      <div class="health-tabs" role="tablist" aria-label="健康模块">
+        <div class="health-tab active" role="tab" aria-selected="true" data-tab="sleep" onclick="switchHealthTab('sleep')">😴 睡眠</div>
+        <div class="health-tab" role="tab" aria-selected="false" data-tab="fitness" onclick="switchHealthTab('fitness')">💪 健身</div>
+        <div class="health-tab" role="tab" aria-selected="false" data-tab="medication" onclick="switchHealthTab('medication')">💊 用药</div>
+        <div class="health-tab" role="tab" aria-selected="false" data-tab="healthnotes" onclick="switchHealthTab('healthnotes')">💡 健康理念</div>
       </div>
 
       <!-- 睡眠 -->
@@ -2665,7 +3292,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== 三块总览（流动资金 = 主动投资 + 银行理财）+ 汇率 ===== -->
-      <div class="stat-grid compact">
+      <div class="stat-grid compact finance-overview">
         <div class="stat-card finance">
           <div class="stat-icon">💧</div>
           <div class="stat-label">流动资金总额（¥）</div>
@@ -2693,11 +3320,11 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== Active investment (stocks + crypto + securities) ===== -->
-      <div class="card mb-16">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="card finance-section finance-active-section">
+        <div class="card-header finance-active-head">
           <div class="card-title">📈 主动投资</div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="text-muted" style="font-size:12px">主动投资账户：</span>
+          <div class="finance-toolbar finance-active-toolbar">
+            <span class="text-muted finance-muted">账户</span>
             <select class="form-select" id="stockAccountFilter" onchange="onStockAccountFilter()" style="min-width:140px;font-size:13px;padding:6px 10px">
               <option value="all">全部账户</option>
             </select>
@@ -2707,8 +3334,8 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
             <button class="btn btn-primary btn-sm" onclick="openStockModal()">📈 调整主动投资产品</button>
           </div>
         </div>
-        <div class="card-body" style="padding:12px 16px;background:var(--info-bg)">
-          <p class="text-sm" style="color:var(--info);line-height:1.6;margin:0">
+        <div class="card-body finance-hint">
+          <p class="text-sm">
             <b>持仓台账</b>：买卖都不用记流水——直接按交易软件显示的<b>持仓数</b>和<b>成本价</b>点 ✏️ 更新即可，盈亏和市值自动算。
           </p>
         </div>
@@ -2721,7 +3348,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== Active investment trend (dual axis, right below active investment) ===== -->
-      <div class="card mb-16">
+      <div class="card finance-section finance-chart-section">
         <div class="card-header">
           <div class="card-title">📈 主动投资趋势（左轴市值 · 右轴累计收益率）</div>
         </div>
@@ -2731,8 +3358,8 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== 银行-理财（原「被动投资」）：明细 + 总余额 ===== -->
-      <div class="card mb-16">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="card finance-section finance-bank-section">
+        <div class="card-header">
           <div class="card-title">🏦 银行-理财</div>
           <div style="font-size:13px;color:var(--text-muted)">明细与总余额</div>
         </div>
@@ -2742,7 +3369,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== 银行-理财资金余额曲线 ===== -->
-      <div class="card mb-16">
+      <div class="card finance-section finance-chart-section">
         <div class="card-header">
           <div class="card-title">🏦 银行-理财余额曲线</div>
           <div style="font-size:12px;color:var(--text-muted)">保本低波 · 随时可用</div>
@@ -2753,7 +3380,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== 流动资金曲线 = 主动投资 + 银行-理财 ===== -->
-      <div class="card mb-16">
+      <div class="card finance-section finance-chart-section">
         <div class="card-header">
           <div class="card-title">💧 流动资金曲线（主动投资 + 银行-理财）</div>
           <div style="font-size:12px;color:var(--text-muted)">不含长期不动资产</div>
@@ -2763,11 +3390,11 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mb-16">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="card finance-section finance-chart-section">
+        <div class="card-header">
           <div class="card-title">📈 单账户余额趋势</div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="text-muted" style="font-size:12px">选择账户：</span>
+          <div class="finance-chart-select">
+            <span class="text-muted finance-muted">账户</span>
             <select class="form-select" id="singleAccountSelect" onchange="renderSingleAccountChart()" style="min-width:160px;font-size:13px;padding:6px 10px">
               <!-- options injected by JS -->
             </select>
@@ -2778,7 +3405,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mb-16">
+      <div class="card finance-section finance-table-section mb-16">
         <div class="card-header">
           <div class="card-title">📦 长期不动资产</div>
           <button class="btn btn-ghost btn-sm" onclick="exportAccountCSV()">📥 导出CSV</button>
@@ -2789,8 +3416,8 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== 项目动态（股权项目资讯，每天 09:00 自动抓取） ===== -->
-      <div class="card mb-16">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="card finance-section finance-table-section finance-news-card mb-16">
+        <div class="card-header">
           <div class="card-title">📰 项目动态</div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="text-muted" style="font-size:12px" id="equityNewsMeta">—</span>
@@ -2808,8 +3435,8 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <!-- ===== 月度调仓清单（C 方案：中证红利(000922)50%+沪深300 50%，动量 close[t-10]/close[t-20]-1，剔除容诚，全满仓，每月初自动推送） ===== -->
-      <div class="card mb-16">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="card finance-section finance-table-section mb-16">
+        <div class="card-header">
           <div class="card-title">🧾 月度调仓清单 <span style="font-size:11px;font-weight:400;color:var(--text-muted)">C 方案 · 全满仓 · 调仓日收盘打分 → 次日开盘执行</span></div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="text-muted" style="font-size:12px" id="rebalanceMeta">—</span>
@@ -2829,9 +3456,9 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
           <div class="page-title">影音书演</div>
           <div class="page-subtitle">电影 · 电视剧 · 书籍 · 演出</div>
         </div>
-        <div style="display:flex;gap:10px;align-items:center;margin-left:auto;margin-right:auto">
+        <div class="media-page-actions">
           <button class="mobile-menu-btn" id="mobileMenuBtn7">☰</button>
-          <button class="btn btn-primary" onclick="openMediaModal()">🎬 添加记录</button>
+          <button class="btn btn-primary" onclick="openMediaModal()">＋ 添加记录</button>
         </div>
       </div>
 
@@ -2843,12 +3470,13 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 
       <div id="mediaStatsWrap"></div>
 
-      <div class="card mb-16">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card media-library-card mb-16">
+        <div class="card-header media-library-head">
           <div class="card-title">📚 我的记录</div>
-          <div id="mediaFilterBar" style="display:flex;gap:4px;flex-wrap:wrap;margin-left:auto"></div>
+          <div class="media-library-meta" id="mediaVisibleCount" aria-live="polite"></div>
+          <div id="mediaFilterBar" class="media-filter-bar"></div>
         </div>
-        <div id="mediaGridWrap" style="padding:16px"></div>
+        <div id="mediaGridWrap" class="media-grid-wrap"></div>
       </div>
     </div>
 
@@ -2862,7 +3490,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         <div style="display:flex;gap:10px;align-items:center">
           <button class="mobile-menu-btn" id="mobileMenuBtn8">☰</button>
           <button class="btn btn-ghost btn-sm" onclick="goToday()">📅 今天</button>
-          <button class="btn btn-primary btn-sm" onclick="saveDailyNote()">💾 保存</button>
+          <button class="btn btn-primary btn-sm daily-header-save" onclick="saveDailyNote()">保存</button>
         </div>
       </div>
 
@@ -2895,9 +3523,9 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+      <div class="daily-workspace">
         <!-- Left: Calendar + Tag filter -->
-        <div style="width:300px;flex-shrink:0">
+        <div class="daily-sidebar">
           <div class="card">
             <div class="card-body" style="padding:12px">
               <div class="daily-calendar" id="dailyCalendar"></div>
@@ -2916,15 +3544,15 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
 
         <!-- Right: Template editor -->
-        <div style="flex:1;min-width:300px">
+        <div class="daily-editor-column">
           <div class="card">
             <div class="card-body" style="padding:16px">
               <div class="daily-section">
-                <div class="daily-section-label">
-                  <span>📝 今日记录</span>
-                  <span class="tag" style="background:var(--info-bg);color:var(--info)">文字 · 图片 · 待办完成，可混排</span>
-                  <button class="btn btn-ghost btn-sm" style="margin-left:auto;font-size:11px;padding:2px 8px" onclick="pullTodosToDaily()">🔄 从待办带入</button>
+                <div class="daily-section-label daily-main-label">
+                  <span>今日记录</span>
+                  <button class="btn btn-ghost btn-sm daily-pull-todos" onclick="pullTodosToDaily()">从待办带入</button>
                 </div>
+                <div class="daily-section-hint">文字、图片和完成的待办可以混合记录</div>
                 <div class="dblk-list" id="dailyBlocks"></div>
                 <div class="dblk-addbar">
                   <button type="button" class="dblk-addbtn" onclick="addDailyBlock('text')">＋ 文字</button>
@@ -2937,14 +3565,14 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
               <div class="daily-section">
                 <div class="daily-section-label">
                   <span>🌟 自悟和他悟</span>
-                  <span class="tag" style="background:var(--purple-bg);color:var(--purple)">自己的领悟 · 他人的启发</span>
+                  <span class="daily-section-hint-inline">自己的领悟 · 他人的启发</span>
                 </div>
                 <textarea class="daily-textarea" id="dailyInsight" placeholder="自己想通的、从别人或书里学到的一句话…"></textarea>
               </div>
               <div class="daily-section">
                 <div class="daily-section-label">
-                  <span>🏷️ 标签</span>
-                  <span class="tag" style="background:var(--warning-bg);color:var(--warning)">回车添加</span>
+                  <span>标签</span>
+                  <span class="daily-section-hint-inline">回车添加</span>
                 </div>
                 <div class="daily-tags" id="dailyTags"></div>
                 <div style="display:flex;gap:8px">
@@ -2953,9 +3581,9 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
                   <button class="btn btn-ghost btn-sm" onclick="addDailyTag()">添加</button>
                 </div>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+              <div class="daily-savebar">
                 <span class="text-sm text-muted" id="dailySavedTip"></span>
-                <button class="btn btn-primary" onclick="saveDailyNote()">💾 保存</button>
+                <button class="btn btn-primary" onclick="saveDailyNote()">保存记录</button>
               </div>
             </div>
           </div>
@@ -2965,25 +3593,36 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 
     <!-- ===== Todos Page ===== -->
     <div class="page active" id="page-todos">
-      <div class="page-header">
-        <div>
+      <div class="page-header todos-page-header">
+        <div class="todos-heading">
           <div class="page-title">待办事项</div>
           <div class="page-subtitle" id="todosDateLabel"></div>
         </div>
-        <div style="display:flex;gap:10px;align-items:center">
+        <div class="todos-header-actions">
           <button class="mobile-menu-btn" id="mobileMenuBtn9">☰</button>
-          <button class="btn btn-ghost btn-sm" onclick="todosGoToday()">📅 今天</button>
-          <button class="btn btn-ghost btn-sm" id="todosViewToggle" onclick="toggleTodosMobileView()" style="display:none">📅 月视图</button>
-          <button class="btn btn-ghost btn-sm" id="todosBacklogBtn" onclick="toggleTodosBacklog()" style="display:none">⏳ 积压</button>
-          <button class="btn btn-ghost btn-sm" onclick="debugTodos()" title="诊断">🔍</button>
+          <button class="btn btn-ghost btn-sm todos-today-btn" id="todosTodayBtn" onclick="todosTodayAction()">今天</button>
+          <button class="btn btn-primary todos-add-desktop" onclick="showTodoInput()">＋ 新增待办</button>
+          <div class="todos-view-switch" role="group" aria-label="待办显示方式">
+            <button class="btn btn-ghost btn-sm todos-mode-btn todos-week-mode-btn" id="todosWeekModeBtn" onclick="setTodosDesktopMode('week')" aria-pressed="true">四周</button>
+            <button class="btn btn-ghost btn-sm todos-mode-btn" id="todosListModeBtn" onclick="setTodosMobileMode('list')" aria-pressed="true">两周</button>
+            <button class="btn btn-ghost btn-sm todos-mode-btn" id="todosMonthModeBtn" onclick="setTodosMobileMode('month')" aria-pressed="false">月历</button>
+            <button class="btn btn-ghost btn-sm todos-mode-btn" id="todosBacklogBtn" onclick="toggleTodosBacklog()" aria-pressed="false">积压 0</button>
+          </div>
+          <button class="btn btn-icon todos-debug-btn" onclick="debugTodos()" title="诊断" aria-label="待办诊断">⋯</button>
         </div>
       </div>
-
-      <!-- 月历（全宽，点击日期在该日下方展开事项） -->
-      <div class="card">
-        <div class="card-body" style="padding:8px">
-          <div class="daily-calendar" id="todosCalendar"></div>
+      <div class="todos-workspace">
+        <div class="todos-list-tools" id="todosListTools">
+          <div class="todos-list-heading"><span class="todos-list-heading-main">待办清单</span><span class="todos-list-heading-sub">按日期查看与管理</span></div>
         </div>
+        <div class="card todos-calendar-card">
+          <div class="card-body todos-calendar-body">
+            <div class="daily-calendar" id="todosCalendar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="todos-mobile-addbar" id="todosMobileAddbar">
+        <button class="btn btn-primary" onclick="showTodoInputMobile(todayStr())">＋ 新增待办</button>
       </div>
     </div>
 
@@ -2996,15 +3635,15 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         <button class="mobile-menu-btn" id="mobileMenuBtn5">☰</button>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
+      <div class="grid-2 export-backup-grid">
+        <div class="card export-action-card export-download-card">
           <div class="card-header"><div class="card-title">📦 数据导出</div></div>
           <div class="card-body">
             <p class="text-sm text-muted mb-16">将数据导出为 JSON 文件。密码库保留加密，其他数据未加密，请妥善保管。</p>
             <button class="btn btn-primary" onclick="exportAllData()">📥 导出全部数据</button>
           </div>
         </div>
-        <div class="card">
+        <div class="card export-action-card export-restore-card">
           <div class="card-header"><div class="card-title">📤 数据导入</div></div>
           <div class="card-body">
             <p class="text-sm text-muted mb-16">从 JSON 备份文件恢复数据</p>
@@ -3025,8 +3664,8 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mt-16">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="card export-status-card">
+        <div class="card-header">
           <div class="card-title">🩺 系统状态</div>
           <button class="btn btn-ghost btn-sm" onclick="renderSystemStatus()">🔄 刷新</button>
         </div>
@@ -3051,8 +3690,8 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mt-16">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="card export-status-card export-usage-card">
+        <div class="card-header">
           <div class="card-title">📊 云端用量</div>
           <button class="btn btn-ghost btn-sm" onclick="loadDbUsage()">🔄 刷新</button>
         </div>
@@ -3061,11 +3700,11 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mt-16">
+      <div class="card export-tool-card export-diagnostic-card">
         <div class="card-header"><div class="card-title">🔧 环境诊断</div></div>
         <div class="card-body">
           <p class="text-sm text-muted mb-16">装到桌面图标（PWA）后如果某个功能不正常，点这里可以看到当前运行环境——比如是否在独立窗口里、触屏判定结果、封面选图控件状态。截图发我即可定位。</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="export-tool-actions">
             <button class="btn btn-ghost" onclick="showEnvDiag()">🔍 显示诊断信息</button>
             <button class="btn btn-ghost" onclick="showPickerHelp()">🖼️ 选不了图？</button>
             <button class="btn btn-ghost" onclick="pwaCheckNewBuild(true, true)">🔄 检查更新</button>
@@ -3074,7 +3713,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mt-16">
+      <div class="card export-tool-card export-migrate-card">
         <div class="card-header"><div class="card-title">🖼️ 旧图片迁移</div></div>
         <div class="card-body">
           <p class="text-sm text-muted mb-16">把之前以 base64 形式存在数据库里的旧图片，迁移到文件存储（释放数据库空间）。迁移前建议先「导出全部数据」备份。</p>
@@ -3083,7 +3722,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mt-16">
+      <div class="card export-tool-card export-danger-card">
         <div class="card-header"><div class="card-title">⚠️ 危险操作</div></div>
         <div class="card-body">
           <p class="text-sm text-muted mb-16">清空所有数据，此操作不可撤销！</p>
@@ -3091,7 +3730,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
-      <div class="card mt-16">
+      <div class="card export-tool-card export-about-card">
         <div class="card-header"><div class="card-title">ℹ️ 关于</div></div>
         <div class="card-body">
           <p class="text-sm text-muted">
@@ -3113,11 +3752,11 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
         <button class="mobile-menu-btn" id="mobileMenuBtn6">☰</button>
       </div>
 
-      <div class="health-tabs">
-        <div class="health-tab active" data-net-tab="project" onclick="switchNetTab('project')">📁 项目</div>
-        <div class="health-tab" data-net-tab="person" onclick="switchNetTab('person')">👤 人脉</div>
-        <div class="health-tab" data-net-tab="meet" onclick="switchNetTab('meet')">🧭 往来</div>
-        <div class="health-tab" data-net-tab="memo" onclick="switchNetTab('memo')">📝 记事本</div>
+      <div class="net-tabs" role="group" aria-label="工作台视图">
+        <button type="button" class="active" aria-pressed="true" aria-controls="netProjectPane" data-net-tab="project" onclick="switchNetTab('project')">项目</button>
+        <button type="button" aria-pressed="false" aria-controls="netPersonPane" data-net-tab="person" onclick="switchNetTab('person')">人脉</button>
+        <button type="button" aria-pressed="false" aria-controls="netMeetPane" data-net-tab="meet" onclick="switchNetTab('meet')">往来</button>
+        <button type="button" aria-pressed="false" aria-controls="netMemoPane" data-net-tab="memo" onclick="switchNetTab('memo')">记事本</button>
       </div>
 
       <div class="net-pane" id="netMeetPane">
@@ -3138,15 +3777,15 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
       </div>
 
       <div class="net-pane" id="netPersonPane">
+        <div class="net-person-tools">
         <div class="np-search-wrap">
-          <input type="text" class="np-search-input" id="netPersonSearch" placeholder="查人：姓名 / 拼音首字母 / 身份 / 分组 / 项目…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="onNetPersonSearchInput(this.value)" onkeydown="onNetPersonSearchKey(event)" onfocus="onNetPersonSearchFocus()" onblur="onNetPersonSearchBlur()">
+          <input type="text" class="np-search-input" aria-label="搜索人脉" id="netPersonSearch" placeholder="查人：姓名 / 拼音首字母 / 身份 / 分组 / 项目…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="onNetPersonSearchInput(this.value)" onkeydown="onNetPersonSearchKey(event)" onfocus="onNetPersonSearchFocus()" onblur="onNetPersonSearchBlur()">
           <button type="button" class="np-search-clear" id="netPersonSearchClear" onclick="clearNetPersonSearch()" title="清除搜索" style="display:none">✕</button>
           <div class="np-search-drop" id="netPersonSearchDrop" style="display:none"></div>
         </div>
-        <div class="health-pane-toolbar" style="margin-top:10px">
-          <button class="btn btn-primary" onclick="openNetPerson()">➕ 添加人脉</button>
+          <button class="btn btn-primary net-person-add" onclick="openNetPerson()">＋ 添加人脉</button>
         </div>
-        <div class="net-list" id="netPersonList" style="margin-top:10px"></div>
+        <div class="net-list" id="netPersonList"></div>
       </div>
 
       <div class="net-pane" id="netMemoPane">
@@ -3639,7 +4278,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </div>
 
 <!-- Fitness Modal -->
-<div class="modal-overlay" id="fitnessModal">
+<div class="modal-overlay health-editor-overlay" id="fitnessModal">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="fitnessModalTitle">添加健身记录</div>
@@ -3756,7 +4395,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </div>
 
 <!-- Sleep Modal -->
-<div class="modal-overlay" id="sleepModal">
+<div class="modal-overlay health-editor-overlay" id="sleepModal">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="sleepModalTitle">添加睡眠记录</div>
@@ -3799,7 +4438,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </div>
 
 <!-- Medication Modal -->
-<div class="modal-overlay" id="medicationModal">
+<div class="modal-overlay health-editor-overlay" id="medicationModal">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="medModalTitle">添加药品/保健品</div>
@@ -3868,7 +4507,7 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </div>
 
 <!-- Health Note Modal -->
-<div class="modal-overlay" id="healthNoteModal">
+<div class="modal-overlay health-editor-overlay" id="healthNoteModal">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" id="hnModalTitle">添加健康理念</div>
@@ -5716,7 +6355,11 @@ function renderNetwork() {
 }
 function switchNetTab(tab) {
   netTab = tab;
-  document.querySelectorAll('[data-net-tab]').forEach(t => t.classList.toggle('active', t.dataset.netTab === tab));
+  document.querySelectorAll('[data-net-tab]').forEach(t => {
+    const active = t.dataset.netTab === tab;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-pressed', String(active));
+  });
   const map = {project:'netProjectPane', person:'netPersonPane', meet:'netMeetPane', memo:'netMemoPane'};
   Object.keys(map).forEach(k => {
     const pane = document.getElementById(map[k]);
@@ -12113,19 +12756,9 @@ function renderMedia() {
   const counts = { movie: 0, tv: 0, book: 0, show: 0 };
   alive.forEach(m => { if (counts[m.type] != null) counts[m.type]++; });
   const statCards = Object.entries(MEDIA_TYPES).map(([k, v]) =>
-    `<div class="stat-card-mini" style="border-left:3px solid ${v.color}">
-      <div style="font-size:11px;color:var(--text-muted)">${v.icon} ${v.label}</div>
-      <div style="font-size:20px;font-weight:700;margin-top:2px">${counts[k]}</div>
-    </div>`
-  ).join('');
-  document.getElementById('mediaStatsWrap').innerHTML = `
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      ${statCards}
-      <div class="stat-card-mini" style="border-left:3px solid var(--text)">
-        <div style="font-size:11px;color:var(--text-muted)">📚 总计</div>
-        <div style="font-size:20px;font-weight:700;margin-top:2px">${alive.length}</div>
-      </div>
-    </div>`;
+    `<div class="media-stat-card" style="--media-accent:${v.color}"><span class="media-stat-icon">${v.icon}</span><span class="media-stat-label">${v.label}</span><strong>${counts[k]}</strong></div>`
+  ).join("");
+  document.getElementById("mediaStatsWrap").innerHTML = `<div class="media-stats-row">${statCards}<div class="media-stat-card media-total-card"><span class="media-stat-icon">▦</span><span class="media-stat-label">总计</span><strong>${alive.length}</strong></div></div>`;
 
   // ---- Filter bar ----
   const filterBtns = [
@@ -12135,6 +12768,8 @@ function renderMedia() {
     )
   ].join('');
   document.getElementById('mediaFilterBar').innerHTML = filterBtns;
+  const visibleCount = document.getElementById('mediaVisibleCount');
+  if (visibleCount) visibleCount.textContent = alive.length ? (mediaFilter === 'all' ? alive.length : alive.filter(m => m.type === mediaFilter).length) + ' 条记录' : '';
 
   // ---- Card grid ----
   const wrap = document.getElementById('mediaGridWrap');
@@ -12163,7 +12798,7 @@ function renderMedia() {
     groups.forEach(g => {
       const items = filtered.filter(m => m.status === g.key);
       if (items.length === 0) return;
-      html += `<div style="font-size:13px;font-weight:600;color:var(--text-secondary);margin:14px 0 8px">${g.label}（${items.length}）</div><div class="media-grid">${items.map(mediaCardHtml).join('')}</div>`;
+      html += `<div class="media-group-title">${g.label}<span>${items.length}</span></div><div class="media-grid">${items.map(mediaCardHtml).join('')}</div>`;
     });
     wrap.innerHTML = html;
   } else {
@@ -14022,6 +14657,8 @@ let todoInputActive = false; // guard: typing in progress, skip re-render on syn
 let editingTodoId = null;    // id of the todo being edited (null = none)
 let todosViewStart = '';     // 电脑端 4 周视图的第一天（默认上周一）
 let todosMobileMode = 'list'; // 手机端视图模式：'list'=两周列表 / 'month'=月视图
+let todosSavedBrowseState = null; // 点「今天」前的浏览位置；一次性返回
+let todosModeBeforeBacklog = null; // 进入积压前的列表视图
 
 // 某日期所在周的周一（周一为起点）
 function mondayOf(dateStr) {
@@ -14124,7 +14761,9 @@ function getSingleDayTodos(dateStr) {
   });
 }
 
-function renderTodos() {
+function renderTodos(force) {
+  if (!force && (todoInputActive || editingTodoId)) return;
+  updateTodosBrowseRestoreButton();
   var dt = new Date(todosDate + 'T00:00:00');
   var weekDays = ['日','一','二','三','四','五','六'];
   var label = document.getElementById('todosDateLabel');
@@ -14149,39 +14788,67 @@ function renderTodosView() {
 
 // 手机端：切换「两周列表 / 月视图」
 function toggleTodosMobileView() {
+  setTodosMobileMode(todosMobileMode === 'month' ? 'list' : 'month');
+}
+function setTodosMobileMode(mode) {
   clearTodoEditing();
-  todosMobileMode = (todosMobileMode === 'month') ? 'list' : 'month';
+  todosModeBeforeBacklog = null;
+  todosMobileMode = mode === 'month' ? 'month' : 'list';
   renderTodosView();
+}
+function setTodosDesktopMode(mode) {
+  clearTodoEditing();
+  todosMobileMode = 'list';
+  if (mode === 'week') {
+    initTodosViewStart();
+    todosExpanded = true;
+    renderTodosView();
+  }
 }
 
 // 进入 / 退出「积压」集中处理视图
 function toggleTodosBacklog() {
   clearTodoEditing();
-  todosMobileMode = (todosMobileMode === 'backlog') ? 'list' : 'backlog';
+  if (todosMobileMode === 'backlog') {
+    todosMobileMode = todosModeBeforeBacklog || 'list';
+    todosModeBeforeBacklog = null;
+  } else {
+    todosModeBeforeBacklog = todosMobileMode === 'month' ? 'month' : 'list';
+    todosMobileMode = 'backlog';
+  }
   renderTodosView();
 }
 
-// 更新手机端切换按钮的显示与文字（只在手机端显示）
+// 视图入口始终固定显示，只有当前态和积压数变化，不因模式切换而消失。
 function updateTodosViewToggle() {
-  const btn = document.getElementById('todosViewToggle');
-  const bb = document.getElementById('todosBacklogBtn');
+  const weekBtn = document.getElementById('todosWeekModeBtn');
+  const listBtn = document.getElementById('todosListModeBtn');
+  const monthBtn = document.getElementById('todosMonthModeBtn');
+  const backlogBtn = document.getElementById('todosBacklogBtn');
+  const todayBtn = document.getElementById('todosTodayBtn');
   const inBacklog = todosMobileMode === 'backlog';
-  if (btn) {
-    if (window.innerWidth <= 768 && !inBacklog) {
-      btn.style.display = '';
-      btn.textContent = (todosMobileMode === 'month') ? '📋 两周' : '📅 月视图';
-    } else {
-      btn.style.display = 'none';
-    }
+  if (weekBtn) {
+    weekBtn.hidden = window.innerWidth <= 768;
+    weekBtn.setAttribute('aria-pressed', String(window.innerWidth > 768 && todosMobileMode !== 'backlog'));
   }
-  if (bb) {
-    if (inBacklog) { bb.style.display = ''; bb.textContent = '← 返回'; }
-    else {
-      const n = todosBacklogList().length;
-      if (n > 0) { bb.style.display = ''; bb.textContent = '⏳ 积压 ' + n; }
-      else bb.style.display = 'none';
-    }
+  if (listBtn) {
+    listBtn.hidden = window.innerWidth > 768;
+    listBtn.setAttribute('aria-pressed', String(window.innerWidth <= 768 && todosMobileMode === 'list'));
   }
+  if (monthBtn) {
+    monthBtn.hidden = window.innerWidth > 768;
+    monthBtn.setAttribute('aria-pressed', String(window.innerWidth <= 768 && todosMobileMode === 'month'));
+  }
+  if (backlogBtn) {
+    const count = todosBacklogList().length;
+    backlogBtn.textContent = count ? '积压 ' + count : '积压';
+    backlogBtn.setAttribute('aria-pressed', String(inBacklog));
+  }
+  const hasReturn = !!todosSavedBrowseState;
+  if (todayBtn) todayBtn.textContent = hasReturn ? '返回原位置' : '今天';
+  if (todayBtn) todayBtn.setAttribute('aria-label', hasReturn ? '返回刚才浏览的日期范围' : '跳转到今天');
+  const monthSwitch = document.querySelector('.todos-view-switch');
+  if (monthSwitch) monthSwitch.setAttribute('aria-label', inBacklog ? '退出积压视图或选择其他待办视图' : '待办显示方式');
 }
 
 function clearTodoEditing() {
@@ -14190,14 +14857,44 @@ function clearTodoEditing() {
   currentTodoTag = '';
 }
 
+function todosTodayAction() {
+  if (todosSavedBrowseState) todosRestoreBrowsing();
+  else todosGoToday();
+}
 function todosGoToday() {
   clearTodoEditing();
+  if (!todosSavedBrowseState) {
+    todosSavedBrowseState = {
+      date: todosDate,
+      viewStart: todosViewStart,
+      year: todosCalYear,
+      month: todosCalMonth,
+      expanded: todosExpanded,
+      mobileMode: todosMobileMode
+    };
+  }
   todosDate = todayStr();
   todosViewStart = shiftDate(mondayOf(todayStr()), -7);
   todosCalYear = new Date().getFullYear();
   todosCalMonth = new Date().getMonth();
   todosExpanded = true;
-  renderTodos();
+  renderTodos(true);
+}
+function todosRestoreBrowsing() {
+  clearTodoEditing();
+  var s = todosSavedBrowseState;
+  if (!s) return;
+  todosDate = s.date;
+  todosViewStart = s.viewStart;
+  todosCalYear = s.year;
+  todosCalMonth = s.month;
+  todosExpanded = s.expanded;
+  todosMobileMode = s.mobileMode;
+  todosSavedBrowseState = null;
+  renderTodos(true);
+}
+function updateTodosBrowseRestoreButton() {
+  updateTodosViewToggle();
 }
 
 function todosSelectDate(dateStr) {
