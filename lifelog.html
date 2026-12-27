@@ -5427,6 +5427,7 @@ let cloudRefresh = null;
 let cloudLoginRequired = false;
 let cloudAuthEpoch = 0;
 const cloudCanRemember = location.protocol === 'https:' && !/[?&](?:rescue=1|resync=)/.test(location.search);
+const cloudCanLogin = location.protocol === 'https:';
 try {
   cloudLoginRequired = localStorage.getItem('lifelog_cloud_login_required') === '1';
   const saved = cloudCanRemember ? localStorage.getItem(CLOUD_REFRESH_KEY) : null;
@@ -5543,7 +5544,7 @@ function cloudEndLocalSession(message, canRetryClear = false) {
   form.addEventListener('submit', async function(event) {
     event.preventDefault();
     if (running) return;
-    if (!cloudCanRemember) {
+    if (!cloudCanLogin) {
       status.textContent = '请在 HTTPS 版 LifeLog 验证登录，不要在本地文件输入正式密码。';
       password.value = '';
       return;
@@ -5596,9 +5597,9 @@ function cloudEndLocalSession(message, canRetryClear = false) {
       cloudRefresh = null;
       cloudStoreSession(session);
       logout.hidden = false;
-      status.textContent = cloudRememberSession()
+      status.textContent = cloudCanRemember && cloudRememberSession()
         ? '已登录云同步，已记住本机登录。'
-        : '已登录云同步，但本机无法记住登录，重开后需重新登录。';
+        : (__RESYNC_KEYS__.length ? '已登录云同步（本次恢复仅临时生效）。' : '已登录云同步，但本机无法记住登录，重开后需重新登录。');
       if (_pullInFlight) _cloudPullAfterLogin = true;
       else void pullAllFromCloud();
     } catch (_) {
