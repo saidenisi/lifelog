@@ -2670,11 +2670,14 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 #page-todos .todo-cal-cell .d{font-size:13px;font-weight:600;margin-bottom:4px}
 #page-todos .todo-cal-item{border-radius:6px;margin-top:3px;padding:3px 5px;line-height:1.35}
 #page-todos .todo-cal-more{font-size:11px;color:var(--primary);padding:3px 5px}
-#page-todos .todo-cal-cell{min-height:91px;padding:4px 3px}
-#page-todos .todo-cal-cell .d{font-size:13px;margin-bottom:2px}
-#page-todos .todo-cal-cell .lunar{font-size:8px;line-height:9px;height:9px;margin-bottom:1px}
-#page-todos .todo-cal-item{font-size:9px;line-height:1.25;margin-top:2px;padding:2px 4px;height:18px}
-#page-todos .todo-cal-more{font-size:10px;padding:2px 4px}
+#page-todos .todo-month-compact{gap:2px;grid-template-columns:repeat(7,minmax(0,1fr));margin-inline:-5px}
+#page-todos .todo-month-compact .todo-cal-cell{min-height:91px;padding:4px 1px}
+#page-todos .todo-month-compact .d{margin-bottom:2px}
+#page-todos .todo-month-compact .lunar{font-size:8px;line-height:9px;height:9px;margin-bottom:1px}
+#page-todos .todo-month-compact .todo-cal-item{font-size:9px;line-height:1.25;margin-top:2px;padding:0;height:15px;flex:none;color:var(--text);background:transparent}
+#page-todos .todo-month-compact .todo-cal-item.done{background:transparent!important}
+#page-todos .todo-month-compact .month-mark{width:6px;flex:none;color:var(--todo-category);font-size:8px;text-align:center}
+#page-todos .todo-month-compact .todo-cal-more{font-size:9px;padding:0 2px}
 #page-todos .todo-mobile-day{border-bottom:1px solid var(--border-light)}
 #page-todos .todo-mobile-day:not(.empty){padding:10px 0}
 #page-todos .todo-mobile-day .day-label{font-weight:600}
@@ -15060,7 +15063,7 @@ function renderTodosCalendar() {
       inner += '<div style="height:'+(20 + maxLane * 19)+'px"></div>';
     }
     if (items.length) {
-      var shown = items.slice(0, 3);
+      var shown = items.slice(0, 4);
       shown.forEach(function(t) { inner += todoCalItemHtml(t); });
       if (items.length > 4) inner += '<div class="todo-cal-more">+'+(items.length - 4)+'</div>';
     }
@@ -15120,7 +15123,7 @@ function renderTodosMonth() {
     c.dateStr = y + '-' + String(m+1).padStart(2,'0') + '-' + String(c.day).padStart(2,'0');
   });
 
-  html += '<div class="daily-cal-grid todo-cal-grid">';
+  html += '<div class="daily-cal-grid todo-cal-grid todo-month-compact">';
   for (var idx = 0; idx < cells.length; idx++) {
     var c = cells[idx];
     var cls = 'todo-cal-cell';
@@ -15138,8 +15141,8 @@ function renderTodosMonth() {
     }
     if (items.length) {
       var shown = items.slice(0, 3);
-      shown.forEach(function(t) { inner += todoCalItemHtml(t); });
-      if (items.length > 4) inner += '<div class="todo-cal-more">+'+(items.length - 4)+'</div>';
+      shown.forEach(function(t) { inner += todoCalItemHtml(t, true); });
+      if (items.length > 3) inner += '<div class="todo-cal-more">+'+(items.length - 3)+'</div>';
     }
     html += '<div class="'+cls+'" data-date="'+c.dateStr+'" onclick="todosSelectDate(\''+c.dateStr+'\')">'+inner+'</div>';
   }
@@ -15374,10 +15377,14 @@ function renderTodoBars() {
 }
 
 // A single todo summary in the calendar cell (vivid color chip + white text)
-function todoCalItemHtml(t) {
+function todoCalItemHtml(t, compact) {
   var tag = getTodoTag(t.tag);
   var color = tag ? tag.color : 'var(--primary)';
   var cls = 'todo-cal-item' + (t.done ? ' done' : '');
+  if (compact) {
+    return '<div class="'+cls+'" style="--todo-category:'+color+'" title="'+escapeHtml(t.content)+'">'+
+      '<span class="month-mark" aria-hidden="true">'+(t.done ? '✓' : '•')+'</span><span class="txt">'+escapeHtml(t.content)+'</span></div>';
+  }
   var st = 'background:'+color+';color:#fff';
   var ck = t.done ? '<span class="ck">\u2713</span>' : '';
   return '<div class="'+cls+'" style="'+st+'">'+ck+'<span class="txt">'+escapeHtml(t.content)+'</span></div>';
