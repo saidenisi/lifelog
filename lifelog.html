@@ -3066,6 +3066,31 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 @media(max-width:380px){#page-vault .vault-toolbar{gap:4px;padding:6px}#page-vault .vault-toolbar>.btn{padding-inline:4px;font-size:10px}#page-vault .vault-cat-name{max-width:38%}#page-vault .vault-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,54px) minmax(0,.9fr) auto;gap:3px;padding-inline:4px}}
 
 
+/* ===== 私密手记 ===== */
+#page-privateDiary .pd-gate-form{display:grid;gap:8px;max-width:430px}
+#page-privateDiary .pd-gate-form label,#page-privateDiary .pd-recovery label{font-size:12px;color:var(--text-muted);margin-top:6px}
+#page-privateDiary .pd-recovery{margin-top:16px;padding:14px;border:1px solid var(--warning);border-radius:12px;background:var(--warning-bg)}
+#page-privateDiary .pd-recovery p{font-size:12px;line-height:1.6;color:var(--text-secondary)}
+#page-privateDiary .pd-recovery code{display:block;overflow-wrap:anywhere;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:13px;user-select:all}
+#page-privateDiary .pd-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0;color:var(--text-muted);font-size:12px}
+#page-privateDiary .pd-toolbar strong{color:var(--text)}
+#page-privateDiary .pd-editor{margin-bottom:16px}
+#page-privateDiary .pd-title{font-size:18px;font-weight:650;margin-bottom:12px}
+#page-privateDiary .pd-blocks{display:grid;gap:10px}
+#page-privateDiary .pd-block textarea{width:100%;font-size:16px;line-height:1.7}
+#page-privateDiary .pd-draft-image{display:block;max-width:100%;max-height:320px;border-radius:10px;margin:8px 0}
+#page-privateDiary .pd-addbar{display:flex;gap:8px;align-items:center;margin-top:12px}
+#page-privateDiary .pd-editor-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#page-privateDiary .pd-waterfall{columns:3 250px;column-gap:14px}
+#page-privateDiary .pd-card{break-inside:avoid;margin:0 0 14px;padding:14px;background:var(--surface);border:1px solid var(--border-light);border-radius:14px;box-shadow:var(--shadow-sm)}
+#page-privateDiary .pd-card h3{font-size:15px;margin:0 0 5px;overflow-wrap:anywhere}
+#page-privateDiary .pd-card time{display:block;color:var(--text-muted);font-size:11px;margin-bottom:9px}
+#page-privateDiary .pd-entry-text{font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0}
+#page-privateDiary .pd-entry-image{display:block;width:100%;height:auto;object-fit:cover;border-radius:9px;margin:8px 0}
+#page-privateDiary .pd-card-ops{display:flex;gap:6px;margin-top:6px}#page-privateDiary .pd-card-ops button{margin-top:0}
+@media(max-width:700px){#page-privateDiary .pd-waterfall{columns:2 145px;column-gap:8px}#page-privateDiary .pd-card{padding:9px;margin-bottom:9px;border-radius:11px}#page-privateDiary .pd-entry-text{font-size:13px}#page-privateDiary .pd-toolbar{align-items:flex-start}#page-privateDiary .pd-toolbar>div:last-child{display:flex;gap:5px}#page-privateDiary .pd-toolbar .btn{padding:7px 8px}}
+@media(max-width:380px){#page-privateDiary .pd-waterfall{columns:1}#page-privateDiary .pd-toolbar{flex-direction:column}}
+
 /* ===== Goals / Phase 10 ===== */
 #page-goals>.page-header{align-items:center;margin-bottom:17px}
 #page-goals .goals-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
@@ -3142,6 +3167,9 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
       <div class="nav-label">工具</div>
       <div class="nav-item" data-page="vault">
         <span class="icon">🔐</span><span>密码库</span>
+      </div>
+      <div class="nav-item" data-page="privateDiary">
+        <span class="icon">📝</span><span>私密手记</span>
       </div>
       <div class="nav-item" data-page="export">
         <span class="icon">📦</span><span>数据管理</span>
@@ -3862,6 +3890,25 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
           <div class="goal-foot"><span>选中文字后点 B 或色点</span><span class="goal-saved" id="nowSaved"></span></div>
         </section>
       </div>
+    </div>
+
+    <!-- ===== 私密手记：客户端端到端加密 ===== -->
+    <div class="page" id="page-privateDiary">
+      <div class="page-header"><div><div class="page-title">私密手记</div><div class="page-subtitle">端到端加密 · 仅在本机解锁后显示</div></div><button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button></div>
+      <section class="card" id="pdGate">
+        <div class="card-header"><div class="card-title" id="pdGateTitle">私密手记</div></div>
+        <div class="card-body">
+          <p class="text-sm text-muted" id="pdGateDesc">手记内容在本机加密；云端只同步密文。请使用独立于密码库和云登录的手记密码。</p>
+          <div class="pd-gate-form"><label for="pdPassword">手记密码</label><input id="pdPassword" class="form-input" type="password" autocomplete="new-password"><div id="pdConfirmWrap"><label for="pdPasswordConfirm">再次输入</label><input id="pdPasswordConfirm" class="form-input" type="password" autocomplete="new-password"></div><button class="btn btn-primary" id="pdGateButton" onclick="pdGateSubmit()">设置手记密码</button></div>
+          <div id="pdRecoveryBox" class="pd-recovery" hidden><strong>恢复密钥（只显示这一次）</strong><p>请现在安全保存。忘记手记密码时可用它恢复；若手记密码与恢复密钥都丢失，内容无法找回。</p><code id="pdRecoveryCode"></code><button type="button" class="btn btn-ghost btn-sm" id="pdCopyRecovery" onclick="pdCopyRecovery()">复制恢复密钥</button><label>输入恢复密钥末 6 位确认已保存</label><input id="pdRecoveryConfirm" class="form-input" autocomplete="off"><button class="btn btn-primary" onclick="pdConfirmRecovery()">已保存，继续</button></div>
+          <div id="pdRecoveryAction" hidden><button class="btn btn-ghost" onclick="pdStartRecovery()">使用恢复密钥重设手记密码</button></div>
+        </div>
+      </section>
+      <section id="pdBody" hidden>
+        <div class="pd-toolbar"><div><strong id="pdCount">0 篇</strong><span> · 瀑布流按时间倒序</span></div><div><button class="btn btn-ghost btn-sm" onclick="pdLock()">🔒 锁定</button><button class="btn btn-primary btn-sm" onclick="pdNewEntry()">＋ 新建手记</button></div></div>
+        <div id="pdEditor" class="card pd-editor" hidden><div class="card-body"><input id="pdTitle" class="form-input pd-title" placeholder="标题（可留空）" maxlength="160"><div id="pdBlocks" class="pd-blocks"></div><div class="pd-addbar"><button class="btn btn-ghost" onclick="pdAddText()">＋ 文字</button><label class="btn btn-ghost" for="pdImageInput">＋ 图片</label><input id="pdImageInput" class="file-input-sr" type="file" accept="image/*" multiple></div><div class="pd-editor-actions"><button class="btn btn-ghost" onclick="pdCancelEdit()">取消</button><button class="btn btn-primary" onclick="pdSaveEntry()">加密保存</button></div></div></div>
+        <div id="pdWaterfall" class="pd-waterfall"></div>
+      </section>
     </div>
 
     <!-- ===== 密码库（主密码端到端加密，仅本页受保护） ===== -->
@@ -5040,6 +5087,9 @@ let hlStateData = DB.get('hlState') || [];
 let goalsData = DB.get('goals') || [];
 // 密码库：固定一条 id='vault_main'，整个记录只有密文（PBKDF2 盐 + AES-GCM iv/ct），明文只在内存
 let vaultData = DB.get('vault') || [];
+// 私密手记：单条 envelope 记录，正文/图片引用均为密文，只在解锁内存中保留明文。
+let privateDiaryData = DB.get('privateDiary') || [];
+let _pdCloudReady = false;
 // 项目手动排序：单独一条极小的记录，只存 id 顺序（不碰项目本身的内容/时间戳，零风险）
 let projOrderData = DB.get('projOrder') || [];
 let netTab = 'project';
@@ -5340,7 +5390,7 @@ function saveAll() {
 // ===== Cloud Sync (Supabase) =====
 const SUPABASE_URL = 'https://naazilvdmqsbwtlhlhkk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qgdOr6NGtOkYTlCf0X2vZQ_tXfsbFco';
-const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews', 'goals', 'rebalance', 'vault'];
+const SYNC_KEYS = ['fitness', 'sleep', 'medications', 'healthNotes', 'accounts', 'rates', 'stock2', 'media', 'dailyNotes', 'todos', 'projects', 'projOrder', 'persons', 'memos', 'habits', 'hlState', 'equityNews', 'goals', 'rebalance', 'vault', 'privateDiary'];
 let _pullErrors = 0; // 记录最近一次拉取失败条数，供实时订阅状态判断，避免错误状态被覆盖
 
 // 原生 fetch 直接调 Supabase REST API，不依赖 supabase-js SDK（SDK 从外部 CDN 加载，
@@ -5836,6 +5886,7 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
       case 'rebalance': rebalanceData = merged; break;
       case 'hlState': hlStateData = merged; break;
       case 'goals': goalsData = merged; break;
+      case 'privateDiary': privateDiaryData = merged; if (!_pdKey && document.getElementById('page-privateDiary') && document.getElementById('page-privateDiary').classList.contains('active')) { pdSetGate(pdRecord()?'unlock':'setup'); document.getElementById('pdGateButton').onclick=pdGateSubmit; } break;
       case 'vault':
         vaultData = merged;
         if (_vaultKey && !vaultRecord()) vaultLockNow();
@@ -5850,7 +5901,7 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
   if (!metaFailed) setSyncMeta(localMeta);
 
   _pullErrors = errors;
-  if (!errors) { markSynced(); _pullFailStreak = 0; }     // 记录上次成功同步（供「系统状态」显示）
+  if (!errors && !truncated) { _pdCloudReady = true; markSynced(); _pullFailStreak = 0; }     // 记录上次成功同步（供「系统状态」显示）
   if (errors) {
     _pullFailStreak++;
     setSyncStatus('拉取失败('+errors+') ⚠️', 'error');
@@ -6104,6 +6155,7 @@ async function pushAllToCloud() {
                 case 'rebalance': rebalanceData = localValue; break;
                 case 'hlState': hlStateData = localValue; break;
                 case 'goals': goalsData = localValue; break;
+                case 'privateDiary': privateDiaryData = localValue; break;
                 case 'vault': vaultData = localValue; break;
               }
               DB.set(key, localValue);
@@ -8620,6 +8672,9 @@ function navigate(page) {
   var _wasVault = !!(document.getElementById('page-vault') && document.getElementById('page-vault').classList.contains('active'));
   if (page !== 'vault' && _wasVault && typeof vaultOnLeave === 'function') vaultOnLeave();
   if (page === 'vault' && typeof vaultOnEnter === 'function') vaultOnEnter();
+  var _wasPd = !!(document.getElementById('page-privateDiary') && document.getElementById('page-privateDiary').classList.contains('active'));
+  if (page !== 'privateDiary' && _wasPd && typeof pdOnLeave === 'function') pdOnLeave();
+  if (page === 'privateDiary' && typeof pdOnEnter === 'function') pdOnEnter();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -8655,6 +8710,7 @@ var NAV_ICONS = {
   network:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   life:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
   goals:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  privateDiary:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   vault:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
   export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v8l-9 5-9-5V8l9-5 9 5Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>'
 };
@@ -8699,6 +8755,7 @@ var PAGE_SUBTITLES = {
   network:'项目 · 人脉 · 往来 · 记事本',
   goals:'目标 · 现状',
   vault:'本机加密 · 主密码解锁',
+  privateDiary:'端到端加密 · 图文瀑布流',
   export:'备份 · 同步 · 系统状态'
 };
 function applyPageSubtitle(page) {
@@ -9423,6 +9480,51 @@ async function saveVaultNewPw() {
   });
 })();
 
+// ===== 私密手记：端到端加密 =====
+const PD_ITER = 600000, PD_AAD = 'lifehub-private-diary-v1';
+let _pdKey = null, _pdRecoveryKey = null, _pdEntries = [], _pdDraft = [], _pdEditingId = '', _pdRecoveryPending = null, _pdTimer = null, _pdBusy = false, _pdEpoch = 0, _pdAwayAt = 0;
+function pdRecord(){ return (privateDiaryData||[]).find(r=>r&&r.id==='private_diary_main'&&!r._deleted)||null; }
+function pdB64(v){let a=new Uint8Array(v),z='';for(let i=0;i<a.length;i++)z+=String.fromCharCode(a[i]);return btoa(z).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function pdUnb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+async function pdDerive(pass,salt){let b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:PD_ITER,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function pdEncrypt(key,value){let iv=crypto.getRandomValues(new Uint8Array(12)),pt=new TextEncoder().encode(JSON.stringify(value)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(PD_AAD)},key,pt);return {iv:pdB64(iv),ct:pdB64(ct)};}
+async function pdDecrypt(key,box){let pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:pdUnb64(box.iv),additionalData:new TextEncoder().encode(PD_AAD)},key,pdUnb64(box.ct));return JSON.parse(new TextDecoder().decode(pt));}
+function pdCreateRecovery(){return pdB64(crypto.getRandomValues(new Uint8Array(32)));}
+function pdSetGate(mode){let rec=pdRecord(),title=document.getElementById('pdGateTitle'),desc=document.getElementById('pdGateDesc'),confirm=document.getElementById('pdConfirmWrap'),btn=document.getElementById('pdGateButton'),act=document.getElementById('pdRecoveryAction');document.getElementById('pdRecoveryBox').hidden=true;if(mode==='setup'){title.textContent='设置私密手记';desc.textContent='使用独立手记密码。云端只保存密文；恢复密钥只显示一次，请妥善保存。';confirm.hidden=false;btn.textContent='创建并生成恢复密钥';act.hidden=true;}else if(mode==='unlock'){title.textContent='解锁私密手记';desc.textContent='输入独立手记密码。内容只在本机解密，闲置 5 分钟自动锁定。';confirm.hidden=true;btn.textContent='解锁';act.hidden=false;}else if(mode==='recovery'){title.textContent='使用恢复密钥';desc.textContent='输入创建时显示的恢复密钥，为此设备解密并设置新手记密码。';confirm.hidden=false;btn.textContent='验证恢复密钥';act.hidden=true;}document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';}
+async function pdGateSubmit(){if(_pdBusy)return;let p=document.getElementById('pdPassword').value,rec=pdRecord();if(!p){toast('请输入手记密码');return;} if(!rec&&!_pdCloudReady){toast('正在确认云端手记状态，请同步完成后再创建');return;} _pdBusy=true;try{if(!rec){let p2=document.getElementById('pdPasswordConfirm').value;if(p.length<10){toast('手记密码至少 10 位');return;}if(p!==p2){toast('两次密码不一致');return;}let salt=crypto.getRandomValues(new Uint8Array(16)),key=await pdDerive(p,salt),dataKey=crypto.getRandomValues(new Uint8Array(32)),raw=await crypto.subtle.importKey('raw',dataKey,{name:'AES-GCM'},true,['encrypt','decrypt']),pwBox=await pdEncryptKey(key,raw),recovery=pdCreateRecovery(),rs=crypto.getRandomValues(new Uint8Array(16)),rk=await pdDerive(recovery,rs),recBox=await pdEncryptKey(rk,raw);let check=await pdEncrypt(raw,{v:1,check:'private diary key check'}),env={id:'private_diary_main',v:1,iter:PD_ITER,pwSalt:pdB64(salt),pwWrap:pwBox,recoverySalt:pdB64(rs),recoveryWrap:recBox,keyCheck:check,entries:[],updatedAt:new Date().toISOString(),_pendingPush:true};_pdRecoveryPending={env:env,key:raw,recovery:recovery};document.getElementById('pdRecoveryCode').textContent=recovery;document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdRecoveryBox').hidden=false;document.querySelector('#pdGate .pd-gate-form').hidden=true;document.getElementById('pdGateTitle').textContent='请先保存恢复密钥';document.getElementById('pdGateDesc').textContent='恢复密钥仅显示这一次。请复制并保存到安全位置，再输入末 6 位确认。';document.getElementById('pdGateButton').onclick=pdGateSubmit;document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';return;}let key=await pdDerive(p,pdUnb64(rec.pwSalt)),raw=await pdDecryptKey(key,rec.pwWrap);await pdDecrypt(raw,rec.keyCheck);_pdKey=raw;await pdLoadEntries(rec);document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';pdUnlockUI();}catch(e){toast('密码不正确或密文校验失败');}finally{_pdBusy=false;}}
+async function pdEncryptKey(wrapping,key){let raw=await crypto.subtle.exportKey('raw',key);return pdEncrypt(wrapping,{raw:pdB64(raw)});}
+async function pdDecryptKey(wrapping,box){let v=await pdDecrypt(wrapping,box);return crypto.subtle.importKey('raw',pdUnb64(v.raw),{name:'AES-GCM'},true,['encrypt','decrypt']);}
+async function pdConfirmRecovery(){let x=_pdRecoveryPending;if(!x)return;let c=(document.getElementById('pdRecoveryConfirm').value||'').trim();if(c!==x.recovery.slice(-6)){toast('确认码不匹配，请先保存完整恢复密钥');return;}let a=privateDiaryData.filter(r=>r&&r.id!=='private_diary_main');a.push(x.env);if(!DB.set('privateDiary',a)){toast('本机存储失败，未创建手记');return;}privateDiaryData=a;_pdKey=x.key;_pdEntries=[];_pdRecoveryPending=null;document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdRecoveryBox').hidden=true;document.querySelector('#pdGate .pd-gate-form').hidden=false;pdSetGate('unlock');pdUnlockUI();scheduleCloudPush();toast('私密手记已创建并加密');}
+function pdStartRecovery(){let r=pdRecord();if(!r)return;pdSetGate('recovery');document.getElementById('pdPassword').type='password';document.getElementById('pdPassword').placeholder='新手记密码';document.getElementById('pdPasswordConfirm').placeholder='再次输入新密码';document.querySelector('#pdGate .pd-gate-form').hidden=false;document.getElementById('pdRecoveryBox').hidden=false;document.getElementById('pdRecoveryBox').querySelector('strong').textContent='输入已保存的恢复密钥';document.getElementById('pdRecoveryBox').querySelector('p').textContent='恢复密钥仅在本机用于解开数据密钥，不会上传。';document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryBox').querySelector('label').textContent='恢复密钥';document.getElementById('pdRecoveryBox').querySelector('button').hidden=true;document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdGateButton').onclick=pdRecoverSubmit;}
+async function pdRecoverSubmit(){if(_pdBusy)return;let code=(document.getElementById('pdRecoveryConfirm').value||'').trim(),newPw=document.getElementById('pdPassword').value,p2=document.getElementById('pdPasswordConfirm').value; if(!code||!newPw||newPw!==p2){toast('请输入恢复密钥，并确认两次新密码一致');return;}if(newPw.length<10){toast('新手记密码至少 10 位');return;} _pdBusy=true;try{let rec=pdRecord(),rk=await pdDerive(code,pdUnb64(rec.recoverySalt)),raw=await pdDecryptKey(rk,rec.recoveryWrap);await pdDecrypt(raw,rec.keyCheck);let salt=crypto.getRandomValues(new Uint8Array(16)),pk=await pdDerive(newPw,salt);rec.pwSalt=pdB64(salt);rec.pwWrap=await pdEncryptKey(pk,raw);rec.updatedAt=new Date().toISOString();rec._pendingPush=true;if(!DB.set('privateDiary',privateDiaryData)){toast('本机保存失败');return;}_pdKey=raw;await pdLoadEntries(rec);document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';document.getElementById('pdRecoveryConfirm').value='';pdUnlockUI();pdPersist();toast('恢复成功，请妥善保存新密码');}catch(e){toast('恢复密钥无效或校验失败');}finally{_pdBusy=false;}}
+async function pdLoadEntries(rec){let out=[];for(const box of (rec.entries||[])){let entry=await pdDecrypt(_pdKey,box);if(!entry||typeof entry.id!=='string'||!Array.isArray(entry.blocks))throw new Error('invalid private diary entry');out.push(entry);}_pdEntries=out.sort((a,b)=>(b.date||'').localeCompare(a.date||''));}
+function pdUnlockUI(){_pdAwayAt=0;document.getElementById('pdGate').hidden=true;document.getElementById('pdBody').hidden=false;document.getElementById('pdGateButton').onclick=pdGateSubmit;pdArmLock();pdRender();}
+function pdTouch(){let page=document.getElementById('page-privateDiary');if(!_pdKey||document.hidden||!page||!page.classList.contains('active'))return;pdArmLock();}
+function pdArmLock(){clearTimeout(_pdTimer);_pdTimer=setTimeout(pdLock,300000);}
+function pdOnLeave(){if(!_pdKey||_pdAwayAt)return;_pdAwayAt=Date.now();let root=document.getElementById('pdWaterfall');root.querySelectorAll('img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){}img.removeAttribute('src');delete img.dataset.objectUrl;});root.replaceChildren();document.getElementById('pdBody').hidden=true;clearTimeout(_pdTimer);_pdTimer=setTimeout(pdLock,Math.max(0,300000-(Date.now()-_pdAwayAt)));}
+function pdOnEnter(){if(!_pdKey)return;if(_pdAwayAt&&Date.now()-_pdAwayAt>=300000){pdLock();return;}if(_pdAwayAt){_pdAwayAt=0;document.getElementById('pdBody').hidden=false;pdRender();}pdArmLock();}
+function pdCopyRecovery(){let code=document.getElementById('pdRecoveryCode').textContent;if(!code)return;let ok=()=>toast('恢复密钥已复制，请保存到安全位置');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(ok).catch(()=>toast('复制失败，请长按恢复密钥手动复制'));else toast('请长按恢复密钥手动复制');}
+function pdLock(){_pdEpoch++;document.querySelectorAll('#pdWaterfall img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){}img.removeAttribute('src');delete img.dataset.objectUrl;});for(const b of _pdDraft){if(b.preview)try{URL.revokeObjectURL(b.preview);}catch(e){}}clearTimeout(_pdTimer);_pdTimer=null;_pdKey=null;_pdRecoveryKey=null;_pdEntries=[];_pdDraft=[];_pdEditingId='';document.getElementById('pdBlocks').replaceChildren();document.getElementById('pdWaterfall').replaceChildren();document.getElementById('pdTitle').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';document.getElementById('pdBody').hidden=true;document.getElementById('pdGate').hidden=false;document.getElementById('pdRecoveryBox').hidden=true;document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';pdSetGate(pdRecord()?'unlock':'setup');document.getElementById('pdPassword').placeholder=pdRecord()?'手记密码':'手记密码（至少 10 位）';document.getElementById('pdPasswordConfirm').placeholder='再次输入手记密码';document.getElementById('pdGateButton').onclick=pdGateSubmit;}
+function pdOnActivity(e){if(!_pdKey)return;if(e.type==='input'||e.type==='pointerdown'||e.type==='keydown'||e.type==='touchstart')pdTouch();}
+['pointerdown','keydown','input','touchstart'].forEach(n=>document.addEventListener(n,pdOnActivity,{passive:true}));document.addEventListener('visibilitychange',()=>{if(document.hidden)pdOnLeave();else{let page=document.getElementById('page-privateDiary');if(page&&page.classList.contains('active'))pdOnEnter();}});
+async function pdPersist(){if(!_pdKey||__RESCUE_MODE__||__RESYNC_KEYS__.length)return false;let key=_pdKey,epoch=_pdEpoch,rec=pdRecord();if(!rec)return false;let boxes=[];for(const e of _pdEntries)boxes.push(await pdEncrypt(key,e));if(key!==_pdKey||epoch!==_pdEpoch)return false;let next=Object.assign({},rec,{entries:boxes,updatedAt:new Date().toISOString(),_pendingPush:true});if(!DB.set('privateDiary',[next])){toast('本机保存失败');return false;}privateDiaryData=[next];scheduleCloudPush();return true;}
+function pdNewEntry(){if(!_pdKey)return;_pdEditingId='';_pdDraft=[{type:'text',text:''}];document.getElementById('pdTitle').value='';document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();}
+function pdAddText(){_pdDraft.push({type:'text',text:''});pdRenderBlocks();}
+function pdRenderBlocks(){let root=document.getElementById('pdBlocks');root.replaceChildren();_pdDraft.forEach((b,i)=>{let row=document.createElement('div');row.className='pd-block';if(b.type==='text'){let ta=document.createElement('textarea');ta.className='form-textarea';ta.rows=4;ta.placeholder='写下此刻…';ta.value=b.text||'';ta.oninput=()=>{b.text=ta.value;pdTouch();};row.appendChild(ta);}else{let im=document.createElement('img');im.className='pd-draft-image';if(b.preview)im.src=b.preview;im.alt=b.data?'已加密图片（保留原图）':'待加密图片预览';let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='移除';del.onclick=()=>{URL.revokeObjectURL(b.preview);_pdDraft.splice(i,1);pdRenderBlocks();};row.append(im,del);}root.appendChild(row);});}
+function pdRandomId(){return pdB64(crypto.getRandomValues(new Uint8Array(18)));}
+async function pdCompressImage(file){let src=URL.createObjectURL(file);try{let img=new Image();img.src=src;await img.decode();let scale=Math.min(1,1600/img.width,2400/img.height),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));let ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);let quality=.84,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));while(blob&&blob.size>400*1024&&quality>.5){quality-=.1;blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));}if(!blob||blob.size>400*1024)throw new Error('image too large after compression');return blob;}finally{URL.revokeObjectURL(src);}}
+async function pdEncryptImage(file){if(!_pdKey)throw new Error('locked');let blob=await pdCompressImage(file),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},_pdKey,await blob.arrayBuffer());return {iv:pdB64(iv),data:pdB64(ct),type:'image/jpeg'};}
+function pdDecodeB64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';let bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
+async function pdImageObjectUrl(block,key){let clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:pdUnb64(block.iv)},key,pdDecodeB64(block.data));return URL.createObjectURL(new Blob([clear],{type:block.type||'image/jpeg'}));}
+document.addEventListener('change',async e=>{if(e.target.id!=='pdImageInput'||!e.target.files)return;let files=Array.from(e.target.files);e.target.value='';for(const f of files){if(!f.type.startsWith('image/'))continue;try{if(_pdDraft.filter(b=>b.type==='image').length>=3){toast('每篇手记最多添加 3 张图片');break;}let blob=await pdCompressImage(f);if(blob.size>400*1024)throw new Error('too large');let preview=URL.createObjectURL(blob),meta=await pdEncryptImage(blob);_pdDraft.push({type:'image',meta:meta,preview:preview});}catch(err){toast('图片压缩后仍过大或加密失败，请换小一些的图片');}}pdRenderBlocks();pdTouch();});
+async function pdSaveEntry(){if(!_pdKey||document.getElementById('pdEditor').hidden)return;let blocks=_pdDraft.map(b=>b.type==='text'?{type:'text',text:b.text||''}:{type:'image',iv:(b.meta||b).iv,data:(b.meta||b).data,type:(b.meta||b).type||b.type});let prev=_pdEntries,old=prev.find(e=>e.id===_pdEditingId),entry={id:_pdEditingId||pdRandomId(),title:document.getElementById('pdTitle').value.trim(),date:old?old.date:new Date().toISOString(),blocks:blocks};_pdEntries=[entry].concat(prev.filter(e=>e.id!==entry.id));let ok=await pdPersist();if(!ok){_pdEntries=prev;document.getElementById('pdEditor').hidden=false;toast('加密保存失败，草稿仍保留');return;}for(const b of _pdDraft)if(b.preview)URL.revokeObjectURL(b.preview);_pdDraft=[];_pdEditingId='';document.getElementById('pdEditor').hidden=true;pdRender();}
+function pdCancelEdit(){for(const b of _pdDraft){if(b.preview)URL.revokeObjectURL(b.preview);} _pdDraft=[];document.getElementById('pdEditor').hidden=true;}
+async function pdEditEntry(id){if(!_pdKey)return;let e=_pdEntries.find(x=>x.id===id);if(!e)return;_pdEditingId=id;_pdDraft=[];document.getElementById('pdTitle').value=e.title||'';for(const block of e.blocks||[]){if(block.type==='text')_pdDraft.push({type:'text',text:block.text||''});else if(block.type==='image'){_pdDraft.push({type:'image',iv:block.iv,data:block.data,type:block.type,preview:'',existing:true});}}if(!_pdDraft.length)_pdDraft=[{type:'text',text:''}];document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();document.getElementById('pdEditor').scrollIntoView({behavior:'smooth',block:'start'});}
+async function pdDelete(id){if(!confirm('删除这篇手记？图片密文也会一并删除。'))return;let entry=_pdEntries.find(e=>e.id===id),before=_pdEntries;_pdEntries=before.filter(e=>e.id!==id);let ok=await pdPersist();if(!ok){_pdEntries=before;toast('保存删除失败，附件未删除');return;}pdRender();}
+async function pdLoadImage(block,img){let epoch=_pdEpoch,key=_pdKey;if(!key||!block.data)throw new Error('encrypted image is missing');let obj=await pdImageObjectUrl(block,key);if(epoch!==_pdEpoch||key!==_pdKey){URL.revokeObjectURL(obj);throw new Error('locked');}img.src=obj;img.dataset.objectUrl=obj;}
+function pdRender(){if(!_pdKey){let g=document.getElementById('pdGate');if(g&&!g.hidden)pdSetGate(pdRecord()?'unlock':'setup');return;}document.getElementById('pdCount').textContent=_pdEntries.length+' 篇';let root=document.getElementById('pdWaterfall');root.querySelectorAll('img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){};});root.replaceChildren();_pdEntries.forEach(e=>{let card=document.createElement('article');card.className='pd-card';let h=document.createElement('h3');h.textContent=e.title||'无标题';let dt=document.createElement('time');dt.textContent=new Date(e.date).toLocaleString('zh-CN',{dateStyle:'medium',timeStyle:'short'});card.append(h,dt);(e.blocks||[]).forEach(b=>{if(b.type==='text'){let p=document.createElement('p');p.className='pd-entry-text';p.textContent=b.text||'';card.appendChild(p);}else if(b.type==='image'){let img=document.createElement('img');img.className='pd-entry-image';img.alt='加密手记图片';img.loading='lazy';card.appendChild(img);pdLoadImage(b,img).catch(()=>{img.alt='图片密文暂不可读，联网后可重试';});}});let ops=document.createElement('div');ops.className='pd-card-ops';let edit=document.createElement('button');edit.className='btn btn-ghost btn-sm';edit.textContent='编辑';edit.onclick=()=>pdEditEntry(e.id);let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='删除';del.onclick=()=>pdDelete(e.id);ops.append(edit,del);card.appendChild(ops);root.appendChild(card);});}
+(function initPrivateDiary(){let input=document.getElementById('pdImageInput');if(input)input.addEventListener('change',async function(){/* handled by delegated listener */});pdSetGate(pdRecord()?'unlock':'setup');})();
+
 function renderPage(page) {
   switch(page) {
     case 'health': renderHealth(); break;
@@ -9443,6 +9545,7 @@ function renderPage(page) {
     case 'network': renderNetwork(); break;
     case 'goals': renderGoals(); break;
     case 'vault': renderVault(); break;
+    case 'privateDiary': pdRender(); break;
     case 'export': renderSystemStatus(); loadDbUsage(); break;
   }
   applyPageSubtitle(page);
@@ -13371,6 +13474,9 @@ function clearAllData() {
   rebalanceData = [];
   hlStateData = [];
   goalsData = [];
+  // 私密手记：留墓碑，避免另一设备把旧密文重新拉回。
+  privateDiaryData = [{ id: 'private_diary_main', _deleted: true, updatedAt: new Date().toISOString(), _pendingPush: true }];
+  if (typeof pdLock === 'function') pdLock();
   // 密码库：留墓碑（否则 mergeRecords 会因「本地为空」把云端旧密文又拉回来）
   vaultData = [{ id: 'vault_main', _deleted: true, updatedAt: new Date().toISOString(), _pendingPush: true }];
   if (typeof vaultLockNow === 'function') vaultLockNow();
@@ -17621,7 +17727,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261228f';
+  window.__BUILD__ = 'build 20261228g';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
