@@ -3079,7 +3079,12 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 #page-privateDiary .pd-blocks{display:grid;gap:10px}
 #page-privateDiary .pd-block textarea{width:100%;font-size:16px;line-height:1.7}
 #page-privateDiary .pd-draft-image{display:block;max-width:100%;max-height:320px;border-radius:10px;margin:8px 0}
-#page-privateDiary .pd-addbar{display:flex;gap:8px;align-items:center;margin-top:12px}
+#page-privateDiary .pd-addbar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#page-privateDiary .pd-image-picker{position:relative;overflow:hidden;min-height:44px}
+#page-privateDiary .pd-image-picker:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+#page-privateDiary #pdImageInput{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#page-privateDiary #pdImageStatus{font-size:12px;color:var(--text-secondary);flex-basis:100%}
+#page-privateDiary #pdImageStatus:empty{display:none}
 #page-privateDiary .pd-editor-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #page-privateDiary .pd-waterfall{columns:3 250px;column-gap:14px}
 #page-privateDiary .pd-card{break-inside:avoid;margin:0 0 14px;padding:14px;background:var(--surface);border:1px solid var(--border-light);border-radius:14px;box-shadow:var(--shadow-sm)}
@@ -3906,7 +3911,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
       </section>
       <section id="pdBody" hidden>
         <div class="pd-toolbar"><div><strong id="pdCount">0 篇</strong><span> · 瀑布流按时间倒序</span></div><div><button class="btn btn-ghost btn-sm" onclick="pdLock()">🔒 锁定</button><button class="btn btn-primary btn-sm" onclick="pdNewEntry()">＋ 新建手记</button></div></div>
-        <div id="pdEditor" class="card pd-editor" hidden><div class="card-body"><input id="pdTitle" class="form-input pd-title" placeholder="标题（可留空）" maxlength="160"><div id="pdBlocks" class="pd-blocks"></div><div class="pd-addbar"><button class="btn btn-ghost" onclick="pdAddText()">＋ 文字</button><label class="btn btn-ghost" for="pdImageInput">＋ 图片</label><input id="pdImageInput" class="file-input-sr" type="file" accept="image/*" multiple></div><div class="pd-editor-actions"><button class="btn btn-ghost" onclick="pdCancelEdit()">取消</button><button class="btn btn-primary" onclick="pdSaveEntry()">加密保存</button></div></div></div>
+        <div id="pdEditor" class="card pd-editor" hidden><div class="card-body"><input id="pdTitle" class="form-input pd-title" placeholder="标题（可留空）" maxlength="160"><div id="pdBlocks" class="pd-blocks"></div><div class="pd-addbar"><button class="btn btn-ghost" onclick="pdAddText()">＋ 文字</button><label class="btn btn-ghost pd-image-picker" for="pdImageInput"><span>＋ 图片</span><input id="pdImageInput" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.bmp,.avif" multiple aria-label="添加图片" onchange="pdPickImages(this)"></label><span id="pdImageStatus" role="status" aria-live="polite"></span></div><div class="pd-editor-actions"><button class="btn btn-ghost" onclick="pdCancelEdit()">取消</button><button class="btn btn-primary" onclick="pdSaveEntry()">加密保存</button></div></div></div>
         <div id="pdWaterfall" class="pd-waterfall"></div>
       </section>
     </div>
@@ -9504,26 +9509,70 @@ function pdArmLock(){clearTimeout(_pdTimer);_pdTimer=setTimeout(pdLock,300000);}
 function pdOnLeave(){if(!_pdKey||_pdAwayAt)return;_pdAwayAt=Date.now();let root=document.getElementById('pdWaterfall');root.querySelectorAll('img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){}img.removeAttribute('src');delete img.dataset.objectUrl;});root.replaceChildren();document.getElementById('pdBody').hidden=true;clearTimeout(_pdTimer);_pdTimer=setTimeout(pdLock,Math.max(0,300000-(Date.now()-_pdAwayAt)));}
 function pdOnEnter(){if(!_pdKey)return;if(_pdAwayAt&&Date.now()-_pdAwayAt>=300000){pdLock();return;}if(_pdAwayAt){_pdAwayAt=0;document.getElementById('pdBody').hidden=false;pdRender();}pdArmLock();}
 function pdCopyRecovery(){let code=document.getElementById('pdRecoveryCode').textContent;if(!code)return;let ok=()=>toast('恢复密钥已复制，请保存到安全位置');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(ok).catch(()=>toast('复制失败，请长按恢复密钥手动复制'));else toast('请长按恢复密钥手动复制');}
-function pdLock(){_pdEpoch++;document.querySelectorAll('#pdWaterfall img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){}img.removeAttribute('src');delete img.dataset.objectUrl;});for(const b of _pdDraft){if(b.preview)try{URL.revokeObjectURL(b.preview);}catch(e){}}clearTimeout(_pdTimer);_pdTimer=null;_pdKey=null;_pdRecoveryKey=null;_pdEntries=[];_pdDraft=[];_pdEditingId='';document.getElementById('pdBlocks').replaceChildren();document.getElementById('pdWaterfall').replaceChildren();document.getElementById('pdTitle').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';document.getElementById('pdBody').hidden=true;document.getElementById('pdGate').hidden=false;document.getElementById('pdRecoveryBox').hidden=true;document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';pdSetGate(pdRecord()?'unlock':'setup');document.getElementById('pdPassword').placeholder=pdRecord()?'手记密码':'手记密码（至少 10 位）';document.getElementById('pdPasswordConfirm').placeholder='再次输入手记密码';document.getElementById('pdGateButton').onclick=pdGateSubmit;}
+function pdLock(){_pdEpoch++;pdResetImageStatus();document.querySelectorAll('#pdWaterfall img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){}img.removeAttribute('src');delete img.dataset.objectUrl;});for(const b of _pdDraft){if(b.preview)try{URL.revokeObjectURL(b.preview);}catch(e){}}clearTimeout(_pdTimer);_pdTimer=null;_pdKey=null;_pdRecoveryKey=null;_pdEntries=[];_pdDraft=[];_pdEditingId='';document.getElementById('pdBlocks').replaceChildren();document.getElementById('pdWaterfall').replaceChildren();document.getElementById('pdTitle').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';document.getElementById('pdBody').hidden=true;document.getElementById('pdGate').hidden=false;document.getElementById('pdRecoveryBox').hidden=true;document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';pdSetGate(pdRecord()?'unlock':'setup');document.getElementById('pdPassword').placeholder=pdRecord()?'手记密码':'手记密码（至少 10 位）';document.getElementById('pdPasswordConfirm').placeholder='再次输入手记密码';document.getElementById('pdGateButton').onclick=pdGateSubmit;}
 function pdOnActivity(e){if(!_pdKey)return;if(e.type==='input'||e.type==='pointerdown'||e.type==='keydown'||e.type==='touchstart')pdTouch();}
 ['pointerdown','keydown','input','touchstart'].forEach(n=>document.addEventListener(n,pdOnActivity,{passive:true}));document.addEventListener('visibilitychange',()=>{if(document.hidden)pdOnLeave();else{let page=document.getElementById('page-privateDiary');if(page&&page.classList.contains('active'))pdOnEnter();}});
 async function pdPersist(){if(!_pdKey||__RESCUE_MODE__||__RESYNC_KEYS__.length)return false;let key=_pdKey,epoch=_pdEpoch,rec=pdRecord();if(!rec)return false;let boxes=[];for(const e of _pdEntries)boxes.push(await pdEncrypt(key,e));if(key!==_pdKey||epoch!==_pdEpoch)return false;let next=Object.assign({},rec,{entries:boxes,updatedAt:new Date().toISOString(),_pendingPush:true});if(!DB.set('privateDiary',[next])){toast('本机保存失败');return false;}privateDiaryData=[next];scheduleCloudPush();return true;}
-function pdNewEntry(){if(!_pdKey)return;_pdEditingId='';_pdDraft=[{type:'text',text:''}];document.getElementById('pdTitle').value='';document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();}
+function pdNewEntry(){if(!_pdKey)return;pdResetImageStatus();_pdEditingId='';_pdDraft=[{type:'text',text:''}];document.getElementById('pdTitle').value='';document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();}
 function pdAddText(){_pdDraft.push({type:'text',text:''});pdRenderBlocks();}
 function pdRenderBlocks(){let root=document.getElementById('pdBlocks');root.replaceChildren();_pdDraft.forEach((b,i)=>{let row=document.createElement('div');row.className='pd-block';if(b.type==='text'){let ta=document.createElement('textarea');ta.className='form-textarea';ta.rows=4;ta.placeholder='写下此刻…';ta.value=b.text||'';ta.oninput=()=>{b.text=ta.value;pdTouch();};row.appendChild(ta);}else{let im=document.createElement('img');im.className='pd-draft-image';if(b.preview)im.src=b.preview;im.alt=b.data?'已加密图片（保留原图）':'待加密图片预览';let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='移除';del.onclick=()=>{URL.revokeObjectURL(b.preview);_pdDraft.splice(i,1);pdRenderBlocks();};row.append(im,del);}root.appendChild(row);});}
 function pdRandomId(){return pdB64(crypto.getRandomValues(new Uint8Array(18)));}
-async function pdCompressImage(file){let src=URL.createObjectURL(file);try{let img=new Image();img.src=src;await img.decode();let scale=Math.min(1,1600/img.width,2400/img.height),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));let ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);let quality=.84,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));while(blob&&blob.size>400*1024&&quality>.5){quality-=.1;blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));}if(!blob||blob.size>400*1024)throw new Error('image too large after compression');return blob;}finally{URL.revokeObjectURL(src);}}
-async function pdEncryptImage(file){if(!_pdKey)throw new Error('locked');let blob=await pdCompressImage(file),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},_pdKey,await blob.arrayBuffer());return {iv:pdB64(iv),data:pdB64(ct),type:'image/jpeg'};}
+async function pdCompressImage(file){
+  const src=URL.createObjectURL(file),img=new Image(),canvas=document.createElement('canvas');
+  try{
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=src;});
+    let scale=Math.min(1,1600/img.naturalWidth,2400/img.naturalHeight);
+    for(let step=0;step<4;step++,scale*=0.7){
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      for(const quality of [0.84,0.69,0.54]){
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+        if(blob&&blob.type==='image/jpeg'&&blob.size<=400*1024)return blob;
+      }
+    }
+    throw new Error('image too large after compression');
+  }finally{URL.revokeObjectURL(src);canvas.width=canvas.height=1;}
+}
+async function pdEncryptImage(file, key = _pdKey){if(!key)throw new Error('locked');let iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await file.arrayBuffer());return {iv:pdB64(iv),data:pdB64(ct),type:'image/jpeg'};}
 function pdDecodeB64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';let bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
 async function pdImageObjectUrl(block,key){let clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:pdUnb64(block.iv)},key,pdDecodeB64(block.data));return URL.createObjectURL(new Blob([clear],{type:block.type||'image/jpeg'}));}
-document.addEventListener('change',async e=>{if(e.target.id!=='pdImageInput'||!e.target.files)return;let files=Array.from(e.target.files);e.target.value='';for(const f of files){if(!f.type.startsWith('image/'))continue;try{if(_pdDraft.filter(b=>b.type==='image').length>=3){toast('每篇手记最多添加 3 张图片');break;}let blob=await pdCompressImage(f);if(blob.size>400*1024)throw new Error('too large');let preview=URL.createObjectURL(blob),meta=await pdEncryptImage(blob);_pdDraft.push({type:'image',meta:meta,preview:preview});}catch(err){toast('图片压缩后仍过大或加密失败，请换小一些的图片');}}pdRenderBlocks();pdTouch();});
-async function pdSaveEntry(){if(!_pdKey||document.getElementById('pdEditor').hidden)return;let blocks=_pdDraft.map(b=>b.type==='text'?{type:'text',text:b.text||''}:{type:'image',iv:(b.meta||b).iv,data:(b.meta||b).data,type:(b.meta||b).type||b.type});let prev=_pdEntries,old=prev.find(e=>e.id===_pdEditingId),entry={id:_pdEditingId||pdRandomId(),title:document.getElementById('pdTitle').value.trim(),date:old?old.date:new Date().toISOString(),blocks:blocks};_pdEntries=[entry].concat(prev.filter(e=>e.id!==entry.id));let ok=await pdPersist();if(!ok){_pdEntries=prev;document.getElementById('pdEditor').hidden=false;toast('加密保存失败，草稿仍保留');return;}for(const b of _pdDraft)if(b.preview)URL.revokeObjectURL(b.preview);_pdDraft=[];_pdEditingId='';document.getElementById('pdEditor').hidden=true;pdRender();}
-function pdCancelEdit(){for(const b of _pdDraft){if(b.preview)URL.revokeObjectURL(b.preview);} _pdDraft=[];document.getElementById('pdEditor').hidden=true;}
-async function pdEditEntry(id){if(!_pdKey)return;let e=_pdEntries.find(x=>x.id===id);if(!e)return;_pdEditingId=id;_pdDraft=[];document.getElementById('pdTitle').value=e.title||'';for(const block of e.blocks||[]){if(block.type==='text')_pdDraft.push({type:'text',text:block.text||''});else if(block.type==='image'){_pdDraft.push({type:'image',iv:block.iv,data:block.data,type:block.type,preview:'',existing:true});}}if(!_pdDraft.length)_pdDraft=[{type:'text',text:''}];document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();document.getElementById('pdEditor').scrollIntoView({behavior:'smooth',block:'start'});}
+let _pdImageJob = null;
+function pdResetImageStatus(){_pdImageJob=null;document.getElementById('pdImageStatus').textContent='';}
+async function pdPickImages(input){
+  const files=Array.from(input.files||[]);input.value='';
+  const editor=document.getElementById('pdEditor'),status=document.getElementById('pdImageStatus');
+  if(!files.length||!_pdKey||editor.hidden||_pdImageJob)return;
+  const job={},key=_pdKey,epoch=_pdEpoch,draft=_pdDraft;
+  const current=()=>_pdImageJob===job&&key===_pdKey&&epoch===_pdEpoch&&draft===_pdDraft&&!editor.hidden;
+  _pdImageJob=job;status.textContent='正在处理图片…';pdTouch();
+  let added=0,failed=0,limited=false;
+  try{
+    for(const file of files){
+      if(!current())return;
+      if(draft.filter(b=>b.type==='image').length>=3){limited=true;break;}
+      try{
+        const blob=await pdCompressImage(file);
+        if(!current())return;
+        const meta=await pdEncryptImage(blob,key);
+        if(!current())return;
+        draft.push({type:'image',meta,preview:URL.createObjectURL(blob)});added++;
+      }catch(err){failed++;}
+    }
+    if(!current())return;
+    pdRenderBlocks();pdTouch();
+    status.textContent=[added?'已添加 '+added+' 张':'',failed?failed+' 张无法处理，请换一张 JPG 或 PNG 图片':'',limited?'每篇最多 3 张图片':''].filter(Boolean).join('；');
+  }finally{if(_pdImageJob===job)_pdImageJob=null;}
+}
+async function pdSaveEntry(){if(!_pdKey||document.getElementById('pdEditor').hidden)return;if(_pdImageJob){toast('图片还在处理，请稍等再保存');return;}let blocks=_pdDraft.map(b=>b.type==='text'?{type:'text',text:b.text||''}:{type:'image',iv:(b.meta||b).iv,data:(b.meta||b).data,type:(b.meta||b).type||b.type});let prev=_pdEntries,old=prev.find(e=>e.id===_pdEditingId),entry={id:_pdEditingId||pdRandomId(),title:document.getElementById('pdTitle').value.trim(),date:old?old.date:new Date().toISOString(),blocks:blocks};_pdEntries=[entry].concat(prev.filter(e=>e.id!==entry.id));let ok=await pdPersist();if(!ok){_pdEntries=prev;document.getElementById('pdEditor').hidden=false;toast('加密保存失败，草稿仍保留');return;}for(const b of _pdDraft)if(b.preview)URL.revokeObjectURL(b.preview);_pdDraft=[];_pdEditingId='';document.getElementById('pdEditor').hidden=true;pdRender();}
+function pdCancelEdit(){pdResetImageStatus();for(const b of _pdDraft){if(b.preview)URL.revokeObjectURL(b.preview);} _pdDraft=[];document.getElementById('pdEditor').hidden=true;}
+async function pdEditEntry(id){if(!_pdKey)return;let e=_pdEntries.find(x=>x.id===id);if(!e)return;pdResetImageStatus();_pdEditingId=id;_pdDraft=[];document.getElementById('pdTitle').value=e.title||'';for(const block of e.blocks||[]){if(block.type==='text')_pdDraft.push({type:'text',text:block.text||''});else if(block.type==='image'){_pdDraft.push({type:'image',iv:block.iv,data:block.data,type:block.type,preview:'',existing:true});}}if(!_pdDraft.length)_pdDraft=[{type:'text',text:''}];document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();document.getElementById('pdEditor').scrollIntoView({behavior:'smooth',block:'start'});}
 async function pdDelete(id){if(!confirm('删除这篇手记？图片密文也会一并删除。'))return;let entry=_pdEntries.find(e=>e.id===id),before=_pdEntries;_pdEntries=before.filter(e=>e.id!==id);let ok=await pdPersist();if(!ok){_pdEntries=before;toast('保存删除失败，附件未删除');return;}pdRender();}
 async function pdLoadImage(block,img){let epoch=_pdEpoch,key=_pdKey;if(!key||!block.data)throw new Error('encrypted image is missing');let obj=await pdImageObjectUrl(block,key);if(epoch!==_pdEpoch||key!==_pdKey){URL.revokeObjectURL(obj);throw new Error('locked');}img.src=obj;img.dataset.objectUrl=obj;}
 function pdRender(){if(!_pdKey){let g=document.getElementById('pdGate');if(g&&!g.hidden)pdSetGate(pdRecord()?'unlock':'setup');return;}document.getElementById('pdCount').textContent=_pdEntries.length+' 篇';let root=document.getElementById('pdWaterfall');root.querySelectorAll('img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){};});root.replaceChildren();_pdEntries.forEach(e=>{let card=document.createElement('article');card.className='pd-card';let h=document.createElement('h3');h.textContent=e.title||'无标题';let dt=document.createElement('time');dt.textContent=new Date(e.date).toLocaleString('zh-CN',{dateStyle:'medium',timeStyle:'short'});card.append(h,dt);(e.blocks||[]).forEach(b=>{if(b.type==='text'){let p=document.createElement('p');p.className='pd-entry-text';p.textContent=b.text||'';card.appendChild(p);}else if(b.type==='image'){let img=document.createElement('img');img.className='pd-entry-image';img.alt='加密手记图片';img.loading='lazy';card.appendChild(img);pdLoadImage(b,img).catch(()=>{img.alt='图片密文暂不可读，联网后可重试';});}});let ops=document.createElement('div');ops.className='pd-card-ops';let edit=document.createElement('button');edit.className='btn btn-ghost btn-sm';edit.textContent='编辑';edit.onclick=()=>pdEditEntry(e.id);let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='删除';del.onclick=()=>pdDelete(e.id);ops.append(edit,del);card.appendChild(ops);root.appendChild(card);});}
-(function initPrivateDiary(){let input=document.getElementById('pdImageInput');if(input)input.addEventListener('change',async function(){/* handled by delegated listener */});pdSetGate(pdRecord()?'unlock':'setup');})();
+pdSetGate(pdRecord()?'unlock':'setup');
 
 function renderPage(page) {
   switch(page) {
@@ -17727,7 +17776,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261228g';
+  window.__BUILD__ = 'build 20261228h';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
