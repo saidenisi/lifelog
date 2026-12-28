@@ -2670,14 +2670,19 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 #page-todos .todo-cal-cell .d{font-size:13px;font-weight:600;margin-bottom:4px}
 #page-todos .todo-cal-item{border-radius:6px;margin-top:3px;padding:3px 5px;line-height:1.35}
 #page-todos .todo-cal-more{font-size:11px;color:var(--primary);padding:3px 5px}
-#page-todos .todo-month-compact{gap:2px;grid-template-columns:repeat(7,minmax(0,1fr));margin-inline:-5px}
-#page-todos .todo-month-compact .todo-cal-cell{min-height:91px;padding:4px 1px}
+#page-todos .todo-month-compact{gap:0;grid-template-columns:repeat(7,minmax(0,1fr));margin-inline:-5px;border-top:1px solid var(--border-light);border-left:1px solid var(--border-light)}
+#page-todos .todo-month-compact .todo-cal-cell{min-height:91px;padding:4px 2px;border:0;border-radius:0;border-right:1px solid var(--border-light);border-bottom:1px solid var(--border-light)}
+#page-todos .todo-month-compact .todo-cal-cell:hover{background:var(--surface-hover)}
+#page-todos .todo-month-compact .todo-cal-cell.today{background:var(--primary-bg)}
+#page-todos .todo-month-compact .todo-cal-cell.selected{outline:2px solid var(--primary);outline-offset:-2px;z-index:2}
 #page-todos .todo-month-compact .d{margin-bottom:2px}
 #page-todos .todo-month-compact .lunar{font-size:8px;line-height:9px;height:9px;margin-bottom:1px}
-#page-todos .todo-month-compact .todo-cal-item{font-size:9px;line-height:1.25;margin-top:2px;padding:0;height:15px;flex:none;color:var(--text);background:transparent}
-#page-todos .todo-month-compact .todo-cal-item.done{background:transparent!important}
-#page-todos .todo-month-compact .month-mark{width:6px;flex:none;color:var(--todo-category);font-size:8px;text-align:center}
-#page-todos .todo-month-compact .todo-cal-more{font-size:9px;padding:0 2px}
+#page-todos .todo-month-compact .todo-cal-item{font-size:9px;line-height:1.25;margin-top:2px;padding:0 1px;height:17px;flex:none;color:var(--text);background:transparent}
+#page-todos .todo-month-compact .todo-cal-item.done{background:var(--surface-hover)!important;color:var(--text-muted)!important;text-decoration:none;border-radius:3px}
+#page-todos .todo-month-compact .month-mark{width:8px;flex:none;color:var(--todo-category);font-size:9px;font-weight:700;text-align:center}
+#page-todos .todo-month-compact .todo-cal-item.done .month-mark{color:var(--success)}
+#page-todos .todo-month-compact .todo-cal-item.done .txt{text-decoration:line-through}
+#page-todos .todo-month-compact .todo-cal-more{font-size:9px;padding:1px 2px;color:var(--primary);font-weight:650}
 #page-todos .todo-mobile-day{border-bottom:1px solid var(--border-light)}
 #page-todos .todo-mobile-day:not(.empty){padding:10px 0}
 #page-todos .todo-mobile-day .day-label{font-weight:600}
