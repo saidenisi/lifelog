@@ -2679,7 +2679,8 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 #page-todos .todo-month-compact .lunar{font-size:8px;line-height:9px;height:9px;margin-bottom:1px}
 #page-todos .todo-month-compact .todo-cal-item{font-size:9px;line-height:1.25;margin-top:2px;padding:0 1px;height:17px;flex:none;color:var(--text);background:transparent}
 #page-todos .todo-month-compact .todo-cal-item:not(.done){height:30px;align-items:flex-start;line-height:1.35;white-space:normal}
-#page-todos .todo-month-compact .todo-cal-item:not(.done) .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}
+#page-todos .todo-month-compact .todo-cal-item:not(.done) .month-mark{width:5px;font-size:8px}
+#page-todos .todo-month-compact .todo-cal-item:not(.done) .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere;letter-spacing:-.15px}
 #page-todos .todo-month-compact .todo-cal-item.done{height:17px;align-items:center}
 #page-todos .todo-month-compact .todo-cal-item.done{background:var(--surface-hover)!important;color:var(--text-muted)!important;text-decoration:none;border-radius:3px}
 #page-todos .todo-month-compact .month-mark{width:8px;flex:none;color:var(--todo-category);font-size:9px;font-weight:700;text-align:center}
@@ -17620,7 +17621,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261228d';
+  window.__BUILD__ = 'build 20261228e';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
