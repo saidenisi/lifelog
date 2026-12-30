@@ -5603,10 +5603,17 @@ function cloudEndLocalSession(message, canRetryClear = false) {
   var running = false;
   if (!form) return;
   var logout = document.getElementById('cloudLogout');
+  // 云端数据库已对匿名访问关闭（只允许所有者登录后读取）。新设备/已退出登录时，
+  // 若还拿 publishable key 去拉，只会得到一串 401，界面就变成误导性的「拉取失败(22)」。
+  // 这里直接进入「等待登录」状态：不发请求、不上传，提示去数据管理页登录。
+  if (!cloudSession && cloudCanLogin) {
+    cloudLoginRequired = true;
+    try { localStorage.setItem('lifelog_cloud_login_required', '1'); } catch (_) {}
+  }
   if (cloudSession) {
     logout.hidden = false;
     status.textContent = '已记住本机登录，联网后自动恢复云同步。';
-  } else if (cloudLoginRequired) status.textContent = '请登录以恢复云同步。本机数据仍可使用。';
+  } else if (cloudLoginRequired) status.textContent = '尚未登录云同步，登录后会自动拉取云端记录。';
   logout.addEventListener('click', function() {
     const cleared = cloudForgetSession();
     cloudEndLocalSession(cleared
@@ -5739,7 +5746,7 @@ function schedulePullRetry() {
 
 async function pullAllFromCloud() {
   if (__RESCUE_MODE__) { setSyncStatus('抢救模式（仅本地，未联网）', 'online'); return; }
-  if (cloudLoginRequired && !cloudSession) { setSyncStatus('请在数据管理登录云同步', 'offline'); return; }
+  if (cloudLoginRequired && !cloudSession) { setSyncStatus('请登录云同步（数据管理页）', 'offline'); return; }
   // 防重入：定时拉取（5 分钟）与切回页面拉取可能撞在一起，两轮同时跑会互相抢连接、
   // 让本来慢的链路更慢（看起来就是「一直转圈」）。
   if (_pullInFlight) return;
@@ -6132,7 +6139,7 @@ function renderSystemStatus() {
 // Push all local data to cloud
 async function pushAllToCloud() {
   if (__RESCUE_MODE__) return;
-  if (cloudLoginRequired && !cloudSession) { setSyncStatus('请在数据管理登录云同步', 'offline'); return; }
+  if (cloudLoginRequired && !cloudSession) { setSyncStatus('请登录云同步（数据管理页）', 'offline'); return; }
   if (__RESYNC_KEYS__.length) { setSyncStatus('强制同步模式：只拉不推 ✅', 'online'); return; }
   if (!syncCanUpload()) return;
   const authEpoch = cloudAuthEpoch;
@@ -6307,6 +6314,15 @@ function flushPushKeepalive() {
 
 // Manual sync: pull then push
 async function syncNow() {
+  if (cloudLoginRequired && !cloudSession) {
+    navigate('export');
+    var panel = document.getElementById('cloudLoginPanel');
+    if (panel) panel.open = true;
+    var st = document.getElementById('cloudLoginStatus');
+    if (st) st.textContent = '尚未登录云同步，登录后会自动拉取云端记录。';
+    toast('请先登录云同步');
+    return;
+  }
   await pullAllFromCloud();
   await pushAllToCloud();
 }
@@ -17813,7 +17829,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261230a';
+  window.__BUILD__ = 'build 20261230b';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
