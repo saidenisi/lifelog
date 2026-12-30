@@ -9528,6 +9528,65 @@ async function saveVaultNewPw() {
 // ===== 私密手记：端到端加密 =====
 const PD_ITER = 600000, PD_AAD = 'lifehub-private-diary-v1';
 let _pdKey = null, _pdRecoveryKey = null, _pdEntries = [], _pdDraft = [], _pdEditingId = '', _pdRecoveryPending = null, _pdTimer = null, _pdBusy = false, _pdEpoch = 0, _pdAwayAt = 0;
+const PD_BUCKET = 'lifelog-private-diary';   // 私密手记图片密文私有桶（supabase 私有桶，仅所有者可读写）
+let _pdBucketState = 'unknown';              // unknown | ready | off：本会话内私有桶是否可用
+let _pdBucketCheckAt = 0;                    // 上次探测时间（off 状态 60 秒内不重复探测）
+const _pdImgCache = new Map();               // 桶内图片 path -> 解密后的 blob URL（锁定/离开时统一回收）
+function pdHasCloudAuth(){ return !!(cloudSession && (cloudSession.access || cloudSession.refresh)); }
+function pdRevokeImgCache(){ _pdImgCache.forEach(function(u){ try { URL.revokeObjectURL(u); } catch(e){} }); _pdImgCache.clear(); }
+// 探测私有桶是否真的可用：上传一个极小的探针对象 -> 读回 -> 删除。三步都成功才算可用（证明桶存在、且所有者策略生效）。
+async function pdCheckBucket(force){
+  if (__RESCUE_MODE__ || __RESYNC_KEYS__.length || !pdHasCloudAuth()) { _pdBucketState = 'off'; return false; }
+  var now = Date.now();
+  if (!force && _pdBucketState === 'ready') return true;
+  if (!force && _pdBucketState === 'off' && now - _pdBucketCheckAt < 60000) return false;
+  _pdBucketCheckAt = now;
+  var probe = 'probe-' + pdRandomId();
+  try {
+    var token = await cloudSyncToken();
+    var up = await fetch(SUPABASE_URL + '/storage/v1/object/' + PD_BUCKET + '/' + probe, {
+      method: 'POST', cache: 'no-store',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/octet-stream' },
+      body: new Uint8Array([0])
+    });
+    if (!up.ok) { _pdBucketState = 'off'; return false; }
+    var dl;
+    try {
+      dl = await fetch(SUPABASE_URL + '/storage/v1/object/authenticated/' + PD_BUCKET + '/' + probe, {
+        cache: 'no-store', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
+      });
+    } finally {
+      try {
+        await fetch(SUPABASE_URL + '/storage/v1/object/' + PD_BUCKET + '/' + probe, {
+          method: 'DELETE', cache: 'no-store', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
+        });
+      } catch (e) {}
+    }
+    _pdBucketState = (dl && dl.ok) ? 'ready' : 'off';
+    return _pdBucketState === 'ready';
+  } catch (e) { _pdBucketState = 'off'; return false; }
+}
+function pdRemoveCipher(path){
+  if (!path) return;
+  var cached = _pdImgCache.get(path);
+  if (cached) { try { URL.revokeObjectURL(cached); } catch(e){} _pdImgCache.delete(path); }
+  if (!pdHasCloudAuth()) return;
+  try {
+    cloudSyncToken().then(function(token){
+      return fetch(SUPABASE_URL + '/storage/v1/object/' + PD_BUCKET + '/' + path, {
+        method: 'DELETE', cache: 'no-store', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
+      });
+    }).catch(function(){});
+  } catch (e) {}
+}
+function pdDropWaterfallDom(){
+  var root = document.getElementById('pdWaterfall');
+  if (root) root.querySelectorAll('img[data-object-url]').forEach(function(img){
+    if (!img.dataset.cached) { try { URL.revokeObjectURL(img.dataset.objectUrl); } catch(e){} }
+    img.removeAttribute('src'); delete img.dataset.objectUrl; delete img.dataset.cached;
+  });
+  if (root) root.replaceChildren();
+}
 function pdRecord(){ return (privateDiaryData||[]).find(r=>r&&r.id==='private_diary_main'&&!r._deleted)||null; }
 function pdB64(v){let a=new Uint8Array(v),z='';for(let i=0;i<a.length;i++)z+=String.fromCharCode(a[i]);return btoa(z).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function pdUnb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
@@ -9543,22 +9602,61 @@ async function pdConfirmRecovery(){let x=_pdRecoveryPending;if(!x)return;let c=(
 function pdStartRecovery(){let r=pdRecord();if(!r)return;pdSetGate('recovery');document.getElementById('pdPassword').type='password';document.getElementById('pdPassword').placeholder='新手记密码';document.getElementById('pdPasswordConfirm').placeholder='再次输入新密码';document.querySelector('#pdGate .pd-gate-form').hidden=false;document.getElementById('pdRecoveryBox').hidden=false;document.getElementById('pdRecoveryBox').querySelector('strong').textContent='输入已保存的恢复密钥';document.getElementById('pdRecoveryBox').querySelector('p').textContent='恢复密钥仅在本机用于解开数据密钥，不会上传。';document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryBox').querySelector('label').textContent='恢复密钥';document.getElementById('pdRecoveryBox').querySelector('button').hidden=true;document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdGateButton').onclick=pdRecoverSubmit;}
 async function pdRecoverSubmit(){if(_pdBusy)return;let code=(document.getElementById('pdRecoveryConfirm').value||'').trim(),newPw=document.getElementById('pdPassword').value,p2=document.getElementById('pdPasswordConfirm').value; if(!code||!newPw||newPw!==p2){toast('请输入恢复密钥，并确认两次新密码一致');return;}if(newPw.length<10){toast('新手记密码至少 10 位');return;} _pdBusy=true;try{let rec=pdRecord(),rk=await pdDerive(code,pdUnb64(rec.recoverySalt)),raw=await pdDecryptKey(rk,rec.recoveryWrap);await pdDecrypt(raw,rec.keyCheck);let salt=crypto.getRandomValues(new Uint8Array(16)),pk=await pdDerive(newPw,salt);rec.pwSalt=pdB64(salt);rec.pwWrap=await pdEncryptKey(pk,raw);rec.updatedAt=new Date().toISOString();rec._pendingPush=true;if(!DB.set('privateDiary',privateDiaryData)){toast('本机保存失败');return;}_pdKey=raw;await pdLoadEntries(rec);document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';document.getElementById('pdRecoveryConfirm').value='';pdUnlockUI();pdPersist();toast('恢复成功，请妥善保存新密码');}catch(e){toast('恢复密钥无效或校验失败');}finally{_pdBusy=false;}}
 async function pdLoadEntries(rec){let out=[];for(const box of (rec.entries||[])){let entry=await pdDecrypt(_pdKey,box);if(!entry||typeof entry.id!=='string'||!Array.isArray(entry.blocks))throw new Error('invalid private diary entry');out.push(entry);}_pdEntries=out.sort((a,b)=>(b.date||'').localeCompare(a.date||''));}
-function pdUnlockUI(){_pdAwayAt=0;document.getElementById('pdGate').hidden=true;document.getElementById('pdBody').hidden=false;document.getElementById('pdGateButton').onclick=pdGateSubmit;pdArmLock();pdRender();}
+function pdUnlockUI(){_pdAwayAt=0;document.getElementById('pdGate').hidden=true;document.getElementById('pdBody').hidden=false;document.getElementById('pdGateButton').onclick=pdGateSubmit;pdArmLock();pdRender();pdAfterUnlock();}
+// 解锁后：探测私有桶；可用则把旧手记里内嵌的图片密文自动迁到私有桶（手记记录随之变小）
+async function pdAfterUnlock(){
+  var epoch=_pdEpoch;
+  try{await pdCheckBucket();}catch(e){}
+  if(epoch!==_pdEpoch||!_pdKey||_pdBucketState!=='ready')return;
+  if(!document.getElementById('pdEditor').hidden)return;
+  await pdMigrateInlineImages(epoch);
+}
+async function pdMigrateInlineImages(epoch){
+  if(_pdBucketState!=='ready'||!pdHasCloudAuth()||__RESCUE_MODE__||__RESYNC_KEYS__.length)return;
+  var next=_pdEntries.map(function(e){return Object.assign({},e,{blocks:(e.blocks||[]).map(function(b){return Object.assign({},b);})});});
+  var moved=[];
+  try{
+    for(var ei=0;ei<next.length;ei++){
+      var blocks=next[ei].blocks||[];
+      for(var bi=0;bi<blocks.length;bi++){
+        var b=blocks[bi];
+        if(!b||b.type!=='image'||!b.data||b.path||!b.iv)continue;
+        if(epoch!==_pdEpoch||!_pdKey)throw new Error('locked');
+        var bytes=pdDecodeB64(b.data),path='pd-'+pdRandomId();
+        await pdUploadImageBlob(bytes,path);
+        if(epoch!==_pdEpoch||!_pdKey){pdRemoveCipher(path);throw new Error('locked');}
+        moved.push({b:b,path:path,size:bytes.length});
+      }
+    }
+  }catch(e){
+    moved.forEach(function(m){pdRemoveCipher(m.path);});
+    if(_pdBucketState==='ready'&&e&&e.message!=='locked')_pdBucketState='off';
+    return;
+  }
+  if(!moved.length)return;
+  moved.forEach(function(m){m.b.path=m.path;m.b.size=m.size;delete m.b.data;});
+  var before=_pdEntries;
+  _pdEntries=next;
+  var ok=await pdPersist();
+  if(!ok||epoch!==_pdEpoch){_pdEntries=before;moved.forEach(function(m){pdRemoveCipher(m.path);});return;}
+  pdRender();
+}
 function pdTouch(){let page=document.getElementById('page-privateDiary');if(!_pdKey||document.hidden||!page||!page.classList.contains('active'))return;pdArmLock();}
 function pdArmLock(){clearTimeout(_pdTimer);_pdTimer=setTimeout(pdLock,300000);}
-function pdOnLeave(){if(!_pdKey||_pdAwayAt)return;_pdAwayAt=Date.now();let root=document.getElementById('pdWaterfall');root.querySelectorAll('img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){}img.removeAttribute('src');delete img.dataset.objectUrl;});root.replaceChildren();document.getElementById('pdBody').hidden=true;clearTimeout(_pdTimer);_pdTimer=setTimeout(pdLock,Math.max(0,300000-(Date.now()-_pdAwayAt)));}
-function pdOnEnter(){if(!_pdKey)return;if(_pdAwayAt&&Date.now()-_pdAwayAt>=300000){pdLock();return;}if(_pdAwayAt){_pdAwayAt=0;document.getElementById('pdBody').hidden=false;pdRender();}pdArmLock();}
+function pdOnLeave(){if(!_pdKey||_pdAwayAt)return;_pdAwayAt=Date.now();pdDropWaterfallDom();pdRevokeImgCache();for(const b of _pdDraft){if(b.previewCached){b.preview='';b.previewCached=false;}}document.getElementById('pdBody').hidden=true;clearTimeout(_pdTimer);_pdTimer=setTimeout(pdLock,Math.max(0,300000-(Date.now()-_pdAwayAt)));}
+function pdOnEnter(){if(!_pdKey)return;if(_pdAwayAt&&Date.now()-_pdAwayAt>=300000){pdLock();return;}if(_pdAwayAt){_pdAwayAt=0;document.getElementById('pdBody').hidden=false;pdRender();if(document.getElementById('pdEditor')&&!document.getElementById('pdEditor').hidden)pdRenderBlocks();}pdArmLock();}
 function pdCopyRecovery(){let code=document.getElementById('pdRecoveryCode').textContent;if(!code)return;let ok=()=>toast('恢复密钥已复制，请保存到安全位置');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(ok).catch(()=>toast('复制失败，请长按恢复密钥手动复制'));else toast('请长按恢复密钥手动复制');}
-function pdLock(){_pdEpoch++;pdResetImageStatus();document.querySelectorAll('#pdWaterfall img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){}img.removeAttribute('src');delete img.dataset.objectUrl;});for(const b of _pdDraft){if(b.preview)try{URL.revokeObjectURL(b.preview);}catch(e){}}clearTimeout(_pdTimer);_pdTimer=null;_pdKey=null;_pdRecoveryKey=null;_pdEntries=[];_pdDraft=[];_pdEditingId='';document.getElementById('pdBlocks').replaceChildren();document.getElementById('pdWaterfall').replaceChildren();document.getElementById('pdTitle').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';document.getElementById('pdBody').hidden=true;document.getElementById('pdGate').hidden=false;document.getElementById('pdRecoveryBox').hidden=true;document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryConfirm').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';pdSetGate(pdRecord()?'unlock':'setup');document.getElementById('pdPassword').placeholder=pdRecord()?'手记密码':'手记密码（至少 10 位）';document.getElementById('pdPasswordConfirm').placeholder='再次输入手记密码';document.getElementById('pdGateButton').onclick=pdGateSubmit;}
+function pdLock(){_pdEpoch++;pdResetImageStatus();pdDropWaterfallDom();pdRevokeImgCache();for(const b of _pdDraft){if(b.preview&&!b.previewCached)try{URL.revokeObjectURL(b.preview);}catch(e){}}clearTimeout(_pdTimer);_pdTimer=null;_pdKey=null;_pdRecoveryKey=null;_pdEntries=[];_pdDraft=[];_pdEditingId='';document.getElementById('pdBlocks').replaceChildren();document.getElementById('pdWaterfall').replaceChildren();document.getElementById('pdTitle').value='';document.getElementById('pdPassword').value='';document.getElementById('pdPasswordConfirm').value='';document.getElementById('pdBody').hidden=true;document.getElementById('pdGate').hidden=false;document.getElementById('pdRecoveryBox').hidden=true;document.getElementById('pdRecoveryCode').textContent='';document.getElementById('pdRecoveryConfirm').value='';pdSetGate(pdRecord()?'unlock':'setup');document.getElementById('pdPassword').placeholder=pdRecord()?'手记密码':'手记密码（至少 10 位）';document.getElementById('pdPasswordConfirm').placeholder='再次输入手记密码';document.getElementById('pdGateButton').onclick=pdGateSubmit;}
 function pdOnActivity(e){if(!_pdKey)return;if(e.type==='input'||e.type==='pointerdown'||e.type==='keydown'||e.type==='touchstart')pdTouch();}
 ['pointerdown','keydown','input','touchstart'].forEach(n=>document.addEventListener(n,pdOnActivity,{passive:true}));document.addEventListener('visibilitychange',()=>{if(document.hidden)pdOnLeave();else{let page=document.getElementById('page-privateDiary');if(page&&page.classList.contains('active'))pdOnEnter();}});
 async function pdPersist(){if(!_pdKey||__RESCUE_MODE__||__RESYNC_KEYS__.length)return false;let key=_pdKey,epoch=_pdEpoch,rec=pdRecord();if(!rec)return false;let boxes=[];for(const e of _pdEntries)boxes.push(await pdEncrypt(key,e));if(key!==_pdKey||epoch!==_pdEpoch)return false;let next=Object.assign({},rec,{entries:boxes,updatedAt:new Date().toISOString(),_pendingPush:true});if(!DB.set('privateDiary',[next])){toast('本机保存失败');return false;}privateDiaryData=[next];scheduleCloudPush();return true;}
 function pdNewEntry(){if(!_pdKey)return;pdResetImageStatus();_pdEditingId='';_pdDraft=[{type:'text',text:''}];document.getElementById('pdTitle').value='';document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();}
 function pdAddText(){_pdDraft.push({type:'text',text:''});pdRenderBlocks();}
-function pdRenderBlocks(){let root=document.getElementById('pdBlocks');root.replaceChildren();_pdDraft.forEach((b,i)=>{let row=document.createElement('div');row.className='pd-block';if(b.type==='text'){let ta=document.createElement('textarea');ta.className='form-textarea';ta.rows=4;ta.placeholder='写下此刻…';ta.value=b.text||'';ta.oninput=()=>{b.text=ta.value;pdTouch();};row.appendChild(ta);}else{let im=document.createElement('img');im.className='pd-draft-image';im.alt=b.data?'已加密图片（保留原图）':'待加密图片预览';if(b.preview)im.src=b.preview;else if(b.data)pdLoadDraftPreview(b,im);let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='移除';del.onclick=()=>{if(b.preview)URL.revokeObjectURL(b.preview);_pdDraft.splice(i,1);pdRenderBlocks();};row.append(im,del);}root.appendChild(row);});}
-// 编辑已有手记时：图片是密文，草稿里没有现成的预览地址，需要现场解密成 blob URL 再显示
-async function pdLoadDraftPreview(block,img){if(!_pdKey||!block.data)return;if(block.preview){img.src=block.preview;return;}const key=_pdKey,epoch=_pdEpoch;try{const url=await pdImageObjectUrl(block,key);if(key!==_pdKey||epoch!==_pdEpoch){URL.revokeObjectURL(url);return;}if(block.preview){URL.revokeObjectURL(url);img.src=block.preview;return;}block.preview=url;img.src=url;}catch(e){img.alt='图片密文暂不可读';}}
+function pdRenderBlocks(){let root=document.getElementById('pdBlocks');root.replaceChildren();_pdDraft.forEach((b,i)=>{let row=document.createElement('div');row.className='pd-block';if(b.type==='text'){let ta=document.createElement('textarea');ta.className='form-textarea';ta.rows=4;ta.placeholder='写下此刻…';ta.value=b.text||'';ta.oninput=()=>{b.text=ta.value;pdTouch();};row.appendChild(ta);}else{let im=document.createElement('img');im.className='pd-draft-image';im.alt='图片预览';if(b.preview)im.src=b.preview;else pdLoadDraftPreview(b,im);let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='移除';del.onclick=()=>{if(b.preview&&!b.previewCached){try{URL.revokeObjectURL(b.preview);}catch(e){}}_pdDraft.splice(i,1);pdRenderBlocks();};row.append(im,del);}root.appendChild(row);});}
+// 编辑已有手记时：图片是密文（内嵌或私有桶引用），草稿里没有现成的预览地址，需要现场解密成 blob URL 再显示
+async function pdLoadDraftPreview(block,img){if(!_pdKey||!(block.data||block.path))return;if(block.preview){img.src=block.preview;return;}const key=_pdKey,epoch=_pdEpoch;try{const url=await pdImageObjectUrl(block,key);if(key!==_pdKey||epoch!==_pdEpoch){if(!block.path||!_pdImgCache.has(block.path))URL.revokeObjectURL(url);return;}if(block.preview){if(!block.path||!_pdImgCache.has(block.path))URL.revokeObjectURL(url);img.src=block.preview;return;}block.preview=url;block.previewCached=!!block.path;img.src=url;}catch(e){img.alt=block.path?'图片需联网后查看':'图片密文暂不可读';}}
 function pdRandomId(){return pdB64(crypto.getRandomValues(new Uint8Array(18)));}
+function pdImageLimit(){return _pdBucketState==='ready'?8:3;}
 async function pdCompressImage(file){
   const src=URL.createObjectURL(file),img=new Image(),canvas=document.createElement('canvas');
   try{
@@ -9580,7 +9678,32 @@ async function pdCompressImage(file){
 }
 async function pdEncryptImage(file, key = _pdKey){if(!key)throw new Error('locked');let iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await file.arrayBuffer());return {iv:pdB64(iv),data:pdB64(ct),type:'image/jpeg'};}
 function pdDecodeB64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';let bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
-async function pdImageObjectUrl(block,key){let clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:pdUnb64(block.iv)},key,pdDecodeB64(block.data));return URL.createObjectURL(new Blob([clear],{type:block.mimeType||block.typeHint||(block.type==='image'?'image/jpeg':block.type)||'image/jpeg'}));}
+async function pdUploadImageBlob(bytes,path){
+  if(!pdHasCloudAuth())throw new Error('cloud login required');
+  const token=await cloudSyncToken();
+  const res=await fetch(SUPABASE_URL+'/storage/v1/object/'+PD_BUCKET+'/'+path,{method:'POST',cache:'no-store',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/octet-stream'},body:bytes});
+  if(!res.ok)throw new Error('bucket upload '+res.status);
+}
+async function pdDownloadCipher(path){
+  if(!pdHasCloudAuth())throw new Error('cloud login required');
+  const token=await cloudSyncToken();
+  const res=await fetch(SUPABASE_URL+'/storage/v1/object/authenticated/'+PD_BUCKET+'/'+path,{cache:'no-store',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+token}});
+  if(!res.ok)throw new Error('bucket download '+res.status);
+  return new Uint8Array(await res.arrayBuffer());
+}
+async function pdImageBytes(block){
+  if(block.data)return pdDecodeB64(block.data);
+  if(block.path)return pdDownloadCipher(block.path);
+  throw new Error('encrypted image is missing');
+}
+async function pdImageObjectUrl(block,key){
+  if(block.path){const hit=_pdImgCache.get(block.path);if(hit)return hit;}
+  const bytes=await pdImageBytes(block);
+  const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:pdUnb64(block.iv)},key,bytes);
+  const url=URL.createObjectURL(new Blob([clear],{type:block.mimeType||block.typeHint||'image/jpeg'}));
+  if(block.path&&key===_pdKey)_pdImgCache.set(block.path,url);
+  return url;
+}
 let _pdImageJob = null;
 function pdResetImageStatus(){_pdImageJob=null;document.getElementById('pdImageStatus').textContent='';}
 document.getElementById('pdBlocks').addEventListener('paste',function(event){
@@ -9605,7 +9728,7 @@ async function pdInsertImages(files){
   try{
     for(const file of files){
       if(!current())return;
-      if(draft.filter(b=>b.type==='image').length>=3){limited=true;break;}
+      if(draft.filter(b=>b.type==='image').length>=pdImageLimit()){limited=true;break;}
       try{
         const blob=await pdCompressImage(file);
         if(!current())return;
@@ -9616,15 +9739,72 @@ async function pdInsertImages(files){
     }
     if(!current())return;
     pdRenderBlocks();pdTouch();
-    status.textContent=[added?'已添加 '+added+' 张':'',failed?failed+' 张无法处理，请换一张 JPG 或 PNG 图片':'',limited?'每篇最多 3 张图片':''].filter(Boolean).join('；');
+    status.textContent=[added?'已添加 '+added+' 张':'',failed?failed+' 张无法处理，请换一张 JPG 或 PNG 图片':'',limited?'每篇最多 '+pdImageLimit()+' 张图片':''].filter(Boolean).join('；');
   }finally{if(_pdImageJob===job)_pdImageJob=null;}
 }
-async function pdSaveEntry(){if(!_pdKey||document.getElementById('pdEditor').hidden)return;if(_pdImageJob){toast('图片还在处理，请稍等再保存');return;}let blocks=_pdDraft.map(b=>b.type==='text'?{type:'text',text:b.text||''}:{type:'image',iv:(b.meta||b).iv,data:(b.meta||b).data,mimeType:(b.meta||b).mimeType||(b.meta||b).typeHint||((b.meta||b).type==='image'?'image/jpeg':(b.meta||b).type)});let prev=_pdEntries,old=prev.find(e=>e.id===_pdEditingId),entry={id:_pdEditingId||pdRandomId(),title:document.getElementById('pdTitle').value.trim(),date:old?old.date:new Date().toISOString(),blocks:blocks};_pdEntries=[entry].concat(prev.filter(e=>e.id!==entry.id));let ok=await pdPersist();if(!ok){_pdEntries=prev;document.getElementById('pdEditor').hidden=false;toast('加密保存失败，草稿仍保留');return;}for(const b of _pdDraft)if(b.preview)URL.revokeObjectURL(b.preview);_pdDraft=[];_pdEditingId='';document.getElementById('pdEditor').hidden=true;pdRender();}
-function pdCancelEdit(){pdResetImageStatus();for(const b of _pdDraft){if(b.preview)URL.revokeObjectURL(b.preview);} _pdDraft=[];document.getElementById('pdEditor').hidden=true;}
-async function pdEditEntry(id){if(!_pdKey)return;let e=_pdEntries.find(x=>x.id===id);if(!e)return;pdResetImageStatus();_pdEditingId=id;_pdDraft=[];document.getElementById('pdTitle').value=e.title||'';for(const block of e.blocks||[]){if(block.type==='text')_pdDraft.push({type:'text',text:block.text||''});else if(block.type==='image'||(block.data&&/^image\//.test(block.type||''))){_pdDraft.push({type:'image',iv:block.iv,data:block.data,mimeType:block.mimeType||block.typeHint||(block.type==='image'?'image/jpeg':block.type),preview:'',existing:true});}}if(!_pdDraft.length)_pdDraft=[{type:'text',text:''}];document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();document.getElementById('pdEditor').scrollIntoView({behavior:'smooth',block:'start'});}
-async function pdDelete(id){if(!confirm('删除这篇手记？图片密文也会一并删除。'))return;let entry=_pdEntries.find(e=>e.id===id),before=_pdEntries;_pdEntries=before.filter(e=>e.id!==id);let ok=await pdPersist();if(!ok){_pdEntries=before;toast('保存删除失败，附件未删除');return;}pdRender();}
-async function pdLoadImage(block,img){let epoch=_pdEpoch,key=_pdKey;if(!key||!block.data)throw new Error('encrypted image is missing');let obj=await pdImageObjectUrl(block,key);if(epoch!==_pdEpoch||key!==_pdKey){URL.revokeObjectURL(obj);throw new Error('locked');}img.src=obj;img.dataset.objectUrl=obj;}
-function pdRender(){if(!_pdKey){let g=document.getElementById('pdGate');if(g&&!g.hidden)pdSetGate(pdRecord()?'unlock':'setup');return;}document.getElementById('pdCount').textContent=_pdEntries.length+' 篇';let root=document.getElementById('pdWaterfall');root.querySelectorAll('img[data-object-url]').forEach(img=>{try{URL.revokeObjectURL(img.dataset.objectUrl);}catch(e){};});root.replaceChildren();_pdEntries.forEach(e=>{let card=document.createElement('article');card.className='pd-card';let h=document.createElement('h3');h.textContent=e.title||'无标题';let dt=document.createElement('time');dt.textContent=new Date(e.date).toLocaleString('zh-CN',{dateStyle:'medium',timeStyle:'short'});card.append(h,dt);(e.blocks||[]).forEach(b=>{if(b.type==='text'){let p=document.createElement('p');p.className='pd-entry-text';p.textContent=b.text||'';card.appendChild(p);}else if(b.type==='image'||(b.data&&/^image\//.test(b.type||''))){let img=document.createElement('img');img.className='pd-entry-image';img.alt='加密手记图片';img.loading='lazy';card.appendChild(img);pdLoadImage(b,img).catch(()=>{img.alt='图片密文暂不可读，联网后可重试';});}});let ops=document.createElement('div');ops.className='pd-card-ops';let edit=document.createElement('button');edit.className='btn btn-ghost btn-sm';edit.textContent='编辑';edit.onclick=()=>pdEditEntry(e.id);let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='删除';del.onclick=()=>pdDelete(e.id);ops.append(edit,del);card.appendChild(ops);root.appendChild(card);});}
+async function pdSaveEntry(){
+  if(!_pdKey||document.getElementById('pdEditor').hidden)return;
+  if(_pdImageJob){toast('图片还在处理，请稍等再保存');return;}
+  const key=_pdKey,epoch=_pdEpoch;
+  // 优先把图片密文存进云端私有桶（手记记录只留引用）；桶不可用/上传失败时退回内嵌密文，图片绝不丢
+  let useBucket=_pdBucketState==='ready';
+  if(!useBucket&&pdHasCloudAuth()){try{useBucket=await pdCheckBucket();}catch(e){useBucket=false;}}
+  if(key!==_pdKey||epoch!==_pdEpoch)return;
+  let blocks=[],uploaded=[];
+  for(const b of _pdDraft){
+    if(b.type==='text'){blocks.push({type:'text',text:b.text||''});continue;}
+    const mime=b.mimeType||(b.meta&&(b.meta.mimeType||b.meta.type))||'image/jpeg';
+    const iv=b.iv||(b.meta&&b.meta.iv);
+    const data=b.data||(b.meta&&b.meta.data);
+    if(b.path){blocks.push({type:'image',iv,path:b.path,mimeType:mime});continue;}
+    if(useBucket&&data&&iv){
+      try{
+        const bytes=pdDecodeB64(data),newPath='pd-'+pdRandomId();
+        await pdUploadImageBlob(bytes,newPath);
+        if(key!==_pdKey||epoch!==_pdEpoch)return;
+        uploaded.push(newPath);
+        blocks.push({type:'image',iv,path:newPath,mimeType:mime,size:bytes.length});
+        continue;
+      }catch(e){useBucket=false;_pdBucketState='off';_pdBucketCheckAt=Date.now();}
+    }
+    if(!iv||!data)continue;
+    blocks.push({type:'image',iv,data,mimeType:mime});
+  }
+  const prev=_pdEntries,old=prev.find(e=>e.id===_pdEditingId);
+  const entry={id:_pdEditingId||pdRandomId(),title:document.getElementById('pdTitle').value.trim(),date:old?old.date:new Date().toISOString(),blocks:blocks};
+  const oldPaths=((old&&old.blocks)||[]).filter(b=>b&&b.path).map(b=>b.path);
+  const newPaths=blocks.filter(b=>b.path).map(b=>b.path);
+  _pdEntries=[entry].concat(prev.filter(e=>e.id!==_pdEditingId));
+  let ok=await pdPersist();
+  if(!ok){_pdEntries=prev;document.getElementById('pdEditor').hidden=false;uploaded.forEach(p=>pdRemoveCipher(p));toast('加密保存失败，草稿仍保留');return;}
+  oldPaths.filter(p=>newPaths.indexOf(p)<0).forEach(p=>pdRemoveCipher(p));
+  for(const b of _pdDraft)if(b.preview&&!b.previewCached)try{URL.revokeObjectURL(b.preview);}catch(e){}
+  _pdDraft=[];_pdEditingId='';document.getElementById('pdEditor').hidden=true;pdRender();
+}
+function pdCancelEdit(){pdResetImageStatus();for(const b of _pdDraft){if(b.preview&&!b.previewCached)try{URL.revokeObjectURL(b.preview);}catch(e){}} _pdDraft=[];document.getElementById('pdEditor').hidden=true;}
+async function pdEditEntry(id){
+  if(!_pdKey)return;
+  let e=_pdEntries.find(x=>x.id===id);if(!e)return;
+  pdResetImageStatus();_pdEditingId=id;_pdDraft=[];document.getElementById('pdTitle').value=e.title||'';
+  for(const block of e.blocks||[]){
+    if(block.type==='text'){_pdDraft.push({type:'text',text:block.text||''});continue;}
+    if(block.path&&block.iv){_pdDraft.push({type:'image',iv:block.iv,path:block.path,mimeType:block.mimeType||'image/jpeg',preview:'',existing:true});continue;}
+    if(block.type==='image'||(block.data&&/^image\//.test(block.type||''))){_pdDraft.push({type:'image',iv:block.iv,data:block.data,mimeType:block.mimeType||block.typeHint||(block.type==='image'?'image/jpeg':block.type),preview:'',existing:true});}
+  }
+  if(!_pdDraft.length)_pdDraft=[{type:'text',text:''}];
+  document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();document.getElementById('pdEditor').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function pdDelete(id){
+  if(!confirm('删除这篇手记？图片密文也会一并删除。'))return;
+  let entry=_pdEntries.find(e=>e.id===id),before=_pdEntries;
+  _pdEntries=before.filter(e=>e.id!==id);
+  let ok=await pdPersist();
+  if(!ok){_pdEntries=before;toast('保存删除失败，附件未删除');return;}
+  if(entry)(entry.blocks||[]).forEach(b=>{if(b&&b.path)pdRemoveCipher(b.path);});
+  pdRender();
+}
+async function pdLoadImage(block,img){const epoch=_pdEpoch,key=_pdKey;if(!key||!(block.data||block.path))throw new Error('encrypted image is missing');const obj=await pdImageObjectUrl(block,key);if(epoch!==_pdEpoch||key!==_pdKey){if(!block.path||!_pdImgCache.has(block.path))URL.revokeObjectURL(obj);throw new Error('locked');}img.src=obj;img.dataset.objectUrl=obj;if(block.path)img.dataset.cached='1';}
+function pdRender(){if(!_pdKey){let g=document.getElementById('pdGate');if(g&&!g.hidden)pdSetGate(pdRecord()?'unlock':'setup');return;}document.getElementById('pdCount').textContent=_pdEntries.length+' 篇';pdDropWaterfallDom();let root=document.getElementById('pdWaterfall');_pdEntries.forEach(e=>{let card=document.createElement('article');card.className='pd-card';let h=document.createElement('h3');h.textContent=e.title||'无标题';let dt=document.createElement('time');dt.textContent=new Date(e.date).toLocaleString('zh-CN',{dateStyle:'medium',timeStyle:'short'});card.append(h,dt);(e.blocks||[]).forEach(b=>{if(b.type==='text'){let p=document.createElement('p');p.className='pd-entry-text';p.textContent=b.text||'';card.appendChild(p);}else if(b.iv&&(b.data||b.path||(b.data&&/^image\//.test(b.type||'')))){let img=document.createElement('img');img.className='pd-entry-image';img.alt='加密手记图片';img.loading='lazy';card.appendChild(img);pdLoadImage(b,img).catch(()=>{img.alt=b.path?'图片需联网后查看':'图片密文暂不可读，联网后可重试';});}});let ops=document.createElement('div');ops.className='pd-card-ops';let edit=document.createElement('button');edit.className='btn btn-ghost btn-sm';edit.textContent='编辑';edit.onclick=()=>pdEditEntry(e.id);let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='删除';del.onclick=()=>pdDelete(e.id);ops.append(edit,del);card.appendChild(ops);root.appendChild(card);});}
 pdSetGate(pdRecord()?'unlock':'setup');
 
 function renderPage(page) {
@@ -17831,7 +18011,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261230c';
+  window.__BUILD__ = 'build 20261230d';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
