@@ -9555,7 +9555,9 @@ function pdOnActivity(e){if(!_pdKey)return;if(e.type==='input'||e.type==='pointe
 async function pdPersist(){if(!_pdKey||__RESCUE_MODE__||__RESYNC_KEYS__.length)return false;let key=_pdKey,epoch=_pdEpoch,rec=pdRecord();if(!rec)return false;let boxes=[];for(const e of _pdEntries)boxes.push(await pdEncrypt(key,e));if(key!==_pdKey||epoch!==_pdEpoch)return false;let next=Object.assign({},rec,{entries:boxes,updatedAt:new Date().toISOString(),_pendingPush:true});if(!DB.set('privateDiary',[next])){toast('本机保存失败');return false;}privateDiaryData=[next];scheduleCloudPush();return true;}
 function pdNewEntry(){if(!_pdKey)return;pdResetImageStatus();_pdEditingId='';_pdDraft=[{type:'text',text:''}];document.getElementById('pdTitle').value='';document.getElementById('pdEditor').hidden=false;pdRenderBlocks();pdTouch();}
 function pdAddText(){_pdDraft.push({type:'text',text:''});pdRenderBlocks();}
-function pdRenderBlocks(){let root=document.getElementById('pdBlocks');root.replaceChildren();_pdDraft.forEach((b,i)=>{let row=document.createElement('div');row.className='pd-block';if(b.type==='text'){let ta=document.createElement('textarea');ta.className='form-textarea';ta.rows=4;ta.placeholder='写下此刻…';ta.value=b.text||'';ta.oninput=()=>{b.text=ta.value;pdTouch();};row.appendChild(ta);}else{let im=document.createElement('img');im.className='pd-draft-image';if(b.preview)im.src=b.preview;im.alt=b.data?'已加密图片（保留原图）':'待加密图片预览';let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='移除';del.onclick=()=>{URL.revokeObjectURL(b.preview);_pdDraft.splice(i,1);pdRenderBlocks();};row.append(im,del);}root.appendChild(row);});}
+function pdRenderBlocks(){let root=document.getElementById('pdBlocks');root.replaceChildren();_pdDraft.forEach((b,i)=>{let row=document.createElement('div');row.className='pd-block';if(b.type==='text'){let ta=document.createElement('textarea');ta.className='form-textarea';ta.rows=4;ta.placeholder='写下此刻…';ta.value=b.text||'';ta.oninput=()=>{b.text=ta.value;pdTouch();};row.appendChild(ta);}else{let im=document.createElement('img');im.className='pd-draft-image';im.alt=b.data?'已加密图片（保留原图）':'待加密图片预览';if(b.preview)im.src=b.preview;else if(b.data)pdLoadDraftPreview(b,im);let del=document.createElement('button');del.className='btn btn-ghost btn-sm';del.textContent='移除';del.onclick=()=>{if(b.preview)URL.revokeObjectURL(b.preview);_pdDraft.splice(i,1);pdRenderBlocks();};row.append(im,del);}root.appendChild(row);});}
+// 编辑已有手记时：图片是密文，草稿里没有现成的预览地址，需要现场解密成 blob URL 再显示
+async function pdLoadDraftPreview(block,img){if(!_pdKey||!block.data)return;if(block.preview){img.src=block.preview;return;}const key=_pdKey,epoch=_pdEpoch;try{const url=await pdImageObjectUrl(block,key);if(key!==_pdKey||epoch!==_pdEpoch){URL.revokeObjectURL(url);return;}if(block.preview){URL.revokeObjectURL(url);img.src=block.preview;return;}block.preview=url;img.src=url;}catch(e){img.alt='图片密文暂不可读';}}
 function pdRandomId(){return pdB64(crypto.getRandomValues(new Uint8Array(18)));}
 async function pdCompressImage(file){
   const src=URL.createObjectURL(file),img=new Image(),canvas=document.createElement('canvas');
@@ -17829,7 +17831,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261230b';
+  window.__BUILD__ = 'build 20261230c';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
