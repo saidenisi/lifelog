@@ -3910,7 +3910,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
       </section>
       <section id="pdBody" hidden>
         <div class="pd-toolbar"><div><strong id="pdCount">0 篇</strong><span> · 瀑布流按时间倒序</span></div><div><button class="btn btn-ghost btn-sm" onclick="pdLock()">🔒 锁定</button><button class="btn btn-primary btn-sm" onclick="pdNewEntry()">＋ 新建手记</button></div></div>
-        <div id="pdEditor" class="card pd-editor" hidden><div class="card-body"><input id="pdTitle" class="form-input pd-title" placeholder="标题（可留空）" maxlength="160"><div id="pdBlocks" class="pd-blocks"></div><div class="pd-addbar"><button class="btn btn-ghost" onclick="pdAddText()">＋ 文字</button><label class="pd-image-picker" for="pdImageInput"><span>添加照片（一次选一张）</span><input id="pdImageInput" type="file" accept="image/*" onchange="pdPickImages(this)"></label><span id="pdImageStatus" role="status" aria-live="polite"></span></div><div class="pd-editor-actions"><button class="btn btn-ghost" onclick="pdCancelEdit()">取消</button><button class="btn btn-primary" onclick="pdSaveEntry()">加密保存</button></div></div></div>
+        <div id="pdEditor" class="card pd-editor" hidden><div class="card-body"><input id="pdTitle" class="form-input pd-title" placeholder="标题（可留空）" maxlength="160"><div id="pdBlocks" class="pd-blocks"></div><div class="pd-addbar"><button class="btn btn-ghost" onclick="pdAddText()">＋ 文字</button><label class="pd-image-picker" for="pdImageInput"><span>添加照片（一次选一张）</span><input id="pdImageInput" type="file" accept="image/*" onchange="pdPickImages(this)"></label><small style="flex-basis:100%;color:var(--text-secondary)">相册打不开？若手机支持复制图片，可在相册复制照片，回到正文长按粘贴。</small><span id="pdImageStatus" role="status" aria-live="polite"></span></div><div class="pd-editor-actions"><button class="btn btn-ghost" onclick="pdCancelEdit()">取消</button><button class="btn btn-primary" onclick="pdSaveEntry()">加密保存</button></div></div></div>
         <div id="pdWaterfall" class="pd-waterfall"></div>
       </section>
     </div>
@@ -5094,6 +5094,12 @@ let vaultData = DB.get('vault') || [];
 // 私密手记：单条 envelope 记录，正文/图片引用均为密文，只在解锁内存中保留明文。
 let privateDiaryData = DB.get('privateDiary') || [];
 let _pdCloudReady = false;
+// A new tab must verify its own authenticated pull, not another tab's lastSync.
+let verifiedPullEpoch = -1;
+function syncCanUpload(){
+  return !__RESCUE_MODE__ && !__RESYNC_KEYS__.length && !!cloudSession &&
+    verifiedPullEpoch === cloudAuthEpoch;
+}
 // 项目手动排序：单独一条极小的记录，只存 id 顺序（不碰项目本身的内容/时间戳，零风险）
 let projOrderData = DB.get('projOrder') || [];
 let netTab = 'project';
@@ -5151,7 +5157,7 @@ function initDailyHighlight() {
 function nextHighlight() {
   const h = getCurrentHighlight();
   if (!h) return;
-  advanceHlCursor();
+  if (syncCanUpload() || (!__RESCUE_MODE__ && !__RESYNC_KEYS__.length && getSyncMeta().hlState)) advanceHlCursor();
   _dailyHighlight = h;
   renderDailyHighlight();
 }
@@ -5766,6 +5772,8 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
   // 整轮拉取的总预算：到点就收手，没拉完的留给后台补拉。
   // 只加重试不设上限的后果（2026-12-09 实际踩到）：网络差时「每次 5 秒 × 3 次 × 5 批」最坏近两分钟，
   // 界面只有一句「拉取中...」，用户看到的就是卡住。所以：预算内尽量拉、超了就先显示本地数据。
+  verifiedPullEpoch = -1;
+  _pdCloudReady = false;
   var PULL_START = Date.now();
   var PULL_BUDGET = 20000;
   var pullDeadline = PULL_START + PULL_BUDGET;
@@ -5782,7 +5790,8 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
   try {
     var metaArr = await supabaseFetchRetry('GET', '/rest/v1/lifelog_data?select=id,updated_at', null, 3, metaDeadline)
       .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-    (metaArr || []).forEach(function(row) { if (row && row.id) cloudMeta[row.id] = row.updated_at; });
+    if (!Array.isArray(metaArr) || !metaArr.some(row=>row && SYNC_KEYS.includes(row.id)) || metaArr.some(row=>!row || !row.id || !row.updated_at)) throw Error('incomplete cloud metadata');
+    metaArr.forEach(function(row) { if (row && row.id) cloudMeta[row.id] = row.updated_at; });
   } catch(e) {
     metaFailed = true;
     console.warn('[Sync] meta pull failed, fallback to full pull', e);
@@ -5845,16 +5854,22 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
       if (resp.error.code !== 'PGRST116') console.warn('[Sync] pull error', key, resp.error);
       return;
     }
-    if (!resp.data) { if (cloudMeta[key] != null) localMeta[key] = cloudMeta[key]; return; }
+    if (!resp.data) { if (cloudMeta[key] != null) errors++; return; }
+    if (resp.data.id !== key) { errors++; return; }
 
-    // rates is a single object
+    // rates is a single object。
+    // 旧格式 / 空汇率（没有 rates 字段）直接跳过并记下时间戳，不算拉取失败：
+    // 否则这一条历史脏数据会让整轮永远报错，在「首次同步保护」下会把上传永久锁死。
     if (key === 'rates') {
-      exchangeRates = resp.data.data;
-      DB.set('rates', exchangeRates);
+      var rv = resp.data.data;
       if (cloudMeta[key] != null) localMeta[key] = cloudMeta[key];
+      if (!rv || typeof rv !== 'object' || Array.isArray(rv) || !rv.rates) return;
+      if (!DB.set('rates',rv)) { errors++; return; }
+      exchangeRates = rv;
       changed = true;
       return;
     }
+    if (!Array.isArray(resp.data.data)) { errors++; return; }
 
     // Other keys are arrays — merge by updatedAt (newest wins)
     var remoteArr = resp.data.data || [];
@@ -5870,6 +5885,7 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
     if (hasLocalTombstone) _pendingPush = true;
 
     var merged = mergeRecords(remoteArr, localArr, 'pull');
+    if (!DB.set(key, merged)) { errors++; return; }
 
     switch(key) {
       case 'fitness': fitnessData = merged; break;
@@ -5896,7 +5912,6 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
         if (_vaultKey && !vaultRecord()) vaultLockNow();
         break;
     }
-    DB.set(key, merged);
     if (cloudMeta[key] != null) localMeta[key] = cloudMeta[key];
     changed = true;
   });
@@ -5904,8 +5919,12 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
   // 记录本次看到的云端时间戳（元数据拉取失败时不更新，避免写入伪造时间戳导致误判）
   if (!metaFailed) setSyncMeta(localMeta);
 
+  if (metaFailed) errors++;
+  if (!errors && !truncated && cloudSession && authEpoch===cloudAuthEpoch && !__RESCUE_MODE__ && !__RESYNC_KEYS__.length) {
+    verifiedPullEpoch=authEpoch;
+  }
   _pullErrors = errors;
-  if (!errors && !truncated) { _pdCloudReady = true; markSynced(); _pullFailStreak = 0; }     // 记录上次成功同步（供「系统状态」显示）
+  if (!errors && !truncated) { _pdCloudReady = syncCanUpload(); markSynced(); _pullFailStreak = 0; }     // 记录上次成功同步（供「系统状态」显示）
   if (errors) {
     _pullFailStreak++;
     setSyncStatus('拉取失败('+errors+') ⚠️', 'error');
@@ -5928,7 +5947,7 @@ async function _pullAllFromCloudInner(authEpoch = cloudAuthEpoch) {
 
   // 拉取成功后，若本地仍有「未同步到云端」的改动（如云端此前被限流/离线期间累积的编辑），
   // 立即自动补推，保证「云端一恢复，本地改动就自动上传」，不依赖用户再编辑一次或手动点同步。
-  if (errors === 0 && hasPendingRecords()) {
+  if (syncCanUpload() && hasPendingRecords()) {
     setTimeout(pushAllToCloud, 0);
   }
 }
@@ -6018,9 +6037,9 @@ function setSyncMeta(meta) {
 // 该集合是否有「本地已改、需上传」的记录（用于增量推送：未变的集合不推，避免 bump 其 updated_at，
 // 否则下一轮 pull 会把全部集合误判为"已变化"、退化成全量拉取）
 function keyHasPending(key) {
-  if (key === 'rates') return true; // rates 是单个对象，体积小，始终推送
+  if (key === 'rates') return !!(exchangeRates?.rates && Object.keys(exchangeRates.rates).length);
   var v = DB.get(key);
-  if (!Array.isArray(v)) return true; // 非数组集合兜底：始终推送
+  if (!Array.isArray(v)) return false;
   return v.some(function(r) { return r && r._pendingPush; });
 }
 
@@ -6115,6 +6134,7 @@ async function pushAllToCloud() {
   if (__RESCUE_MODE__) return;
   if (cloudLoginRequired && !cloudSession) { setSyncStatus('请在数据管理登录云同步', 'offline'); return; }
   if (__RESYNC_KEYS__.length) { setSyncStatus('强制同步模式：只拉不推 ✅', 'online'); return; }
+  if (!syncCanUpload()) return;
   const authEpoch = cloudAuthEpoch;
   setSyncStatus('上传中...', 'syncing');
   var errors = 0;
@@ -6133,8 +6153,10 @@ async function pushAllToCloud() {
         try {
           var cloudResp = await supabaseFetchRetry('GET', '/rest/v1/lifelog_data?id=eq.' + encodeURIComponent(key) + '&select=data');
           if (authEpoch !== cloudAuthEpoch) return;
+          if (!cloudResp.ok) throw Error('cloud pre-read failed');
           if (cloudResp.ok) {
             var arr = await cloudResp.json();
+            if (!Array.isArray(arr) || arr.length>1 || (arr.length && !Array.isArray(arr[0].data)) || (!arr.length && getSyncMeta()[key])) throw Error('invalid cloud pre-read');
             if (authEpoch !== cloudAuthEpoch) return;
             var cloudData = (arr && arr.length) ? arr[0].data : null;
             if (cloudData) {
@@ -6165,7 +6187,7 @@ async function pushAllToCloud() {
               DB.set(key, localValue);
             }
           }
-        } catch(e) { console.warn('[Sync] merge failed for', key, e); }
+        } catch(e) { errors++; continue; }
       }
 
       // 上传前剥离本地辅助字段 _pendingPush（该标记只在本地用于 pull 判断，不应写入云端）
@@ -6180,6 +6202,7 @@ async function pushAllToCloud() {
         });
       }
       if (authEpoch !== cloudAuthEpoch) return;
+      if (!syncCanUpload()) return;
       var resp = await supabaseFetch('POST', '/rest/v1/lifelog_data?on_conflict=id',
         { id: key, data: uploadValue, updated_at: new Date().toISOString() }
       );
@@ -6218,6 +6241,7 @@ var _pendingPush = false;  // 有改动但尚未推送（如页面初始化早�
 function scheduleCloudPush() {
   if (__RESCUE_MODE__) return;
   if (__RESYNC_KEYS__.length) { setSyncStatus('强制同步模式：只拉不推 ✅', 'online'); return; }
+  if (!syncCanUpload()) return;
   clearTimeout(_pushTimer);
   _pushTimer = setTimeout(pushAllToCloud, 500);
 }
@@ -6243,6 +6267,7 @@ window.addEventListener('pagehide', _iosFlush);
 document.addEventListener('visibilitychange', function () { if (document.hidden) _iosFlush(); });
 
 function flushPushKeepalive() {
+  if (!syncCanUpload()) return;
   if (cloudLoginRequired && (!cloudSession || cloudSession.expires <= Date.now() + 5000)) return;
   const token = cloudSession ? cloudSession.access : SUPABASE_KEY;
   // ⚠️ 这里是「绕过 setSyncStatus/pushAllToCloud 的直连写入」，必须自己带守卫：
@@ -9540,8 +9565,19 @@ function pdDecodeB64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.
 async function pdImageObjectUrl(block,key){let clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:pdUnb64(block.iv)},key,pdDecodeB64(block.data));return URL.createObjectURL(new Blob([clear],{type:block.mimeType||block.typeHint||(block.type==='image'?'image/jpeg':block.type)||'image/jpeg'}));}
 let _pdImageJob = null;
 function pdResetImageStatus(){_pdImageJob=null;document.getElementById('pdImageStatus').textContent='';}
-async function pdPickImages(input){
+document.getElementById('pdBlocks').addEventListener('paste',function(event){
+  if(!_pdKey||document.hidden||!event.target.matches('textarea')||document.getElementById('pdBody').hidden||document.getElementById('pdEditor').hidden)return;
+  const files=Array.from(event.clipboardData?.files||[]).filter(file=>file.type.startsWith('image/'));
+  if(!files.length)return;
+  event.preventDefault();
+  if(_pdImageJob){toast('请等上一张图片处理完再粘贴');return;}
+  pdInsertImages(files);
+});
+function pdPickImages(input){
   const files=Array.from(input.files||[]);input.value='';
+  return pdInsertImages(files);
+}
+async function pdInsertImages(files){
   const editor=document.getElementById('pdEditor'),status=document.getElementById('pdImageStatus');
   if(!files.length||!_pdKey||editor.hidden||_pdImageJob)return;
   const job={},key=_pdKey,epoch=_pdEpoch,draft=_pdDraft;
@@ -10840,7 +10876,8 @@ function migrateStocksToAccounts() {
   DB.set('stock2', stockData);
   DB.set('stockLinked', true);
 }
-migrateStocksToAccounts();
+if (accountData.length || stockData.length) migrateStocksToAccounts();
+else DB.set('stockLinked',true);
 
 // ===== Asset categories (6 types) =====
 const ASSET_CATEGORIES = {
@@ -10931,7 +10968,8 @@ function migrateAssetCategories() {
   DB.set('stock2', stockData);
   DB.set('assetCatMigrated', true);
 }
-migrateAssetCategories();
+if (accountData.length || stockData.length) migrateAssetCategories();
+else DB.set('assetCatMigrated',true);
 
 // Supplementary migration: ensure invest accounts carry costPrice + transactions
 function migrateInvestNav() {
@@ -17775,7 +17813,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261228i';
+  window.__BUILD__ = 'build 20261230a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
