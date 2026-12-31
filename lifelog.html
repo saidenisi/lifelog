@@ -2452,6 +2452,32 @@ label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hcell.ok{background:var(--success)}
 .hcell.no{background:var(--danger);opacity:.42}
 .hcell.na{background:var(--border-light);opacity:.6}
+/* ===== 进度卡：打卡第三类（实际进度 vs 时间进度） ===== */
+.prog-card{padding:10px 0;border-bottom:1px solid var(--border-light)}
+.prog-card:last-child{border-bottom:none;padding-bottom:0}
+.prog-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.prog-name{font-size:14px;font-weight:600;color:var(--text);min-width:0}
+.prog-meta{font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.prog-chip{margin-left:auto;flex:0 0 auto;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--surface-hover);color:var(--text-secondary)}
+.prog-chip.lead,.prog-chip.done{background:color-mix(in srgb,var(--success) 14%,transparent);color:var(--success)}
+.prog-chip.lag,.prog-chip.over{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.prog-chip.wait{background:var(--surface-hover);color:var(--text-muted)}
+.prog-bars{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.prog-bar-row{display:flex;flex-direction:column;gap:3px}
+.prog-bar-top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.prog-bar-top b{font-weight:600;color:var(--text-secondary)}
+.prog-bar-top span{white-space:nowrap}
+.prog-track{height:8px;border-radius:999px;background:var(--border-light);overflow:hidden}
+.prog-fill{height:100%;border-radius:999px;background:var(--primary)}
+.prog-fill.time{background:var(--text-muted);opacity:.5}
+.prog-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.prog-upd{min-height:30px;padding:4px 10px;border-radius:8px}
+/* 目标管理里的进度字段 */
+.prog-mgr-row{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border-light);border-radius:10px;background:var(--surface-hover);margin:0 0 8px}
+.prog-mgr-field{display:flex;flex-direction:column;gap:3px;flex:1;min-width:84px}
+.prog-mgr-field span{font-size:11px;color:var(--text-muted)}
+.prog-mgr-field .form-input{min-height:36px;padding:6px 8px;font-size:13px}
+@media(max-width:768px){.prog-mgr-field .form-input{font-size:16px;min-height:42px}}
 /* ===== 待办：积压集中处理视图 ===== */
 .todo-backlog-head{padding:2px 2px 10px}
 .todo-backlog-title{font-size:15px;font-weight:700;letter-spacing:-.2px}
@@ -14387,18 +14413,97 @@ function habitEval(habit, dateStr) {
   return { state: 'no-data', detail: '' };
 }
 
+// ===== 进度卡（打卡第三类）：实际进度 vs 时间进度 =====
+// 日期差（按自然日，避开 toISOString 的时区坑）
+function dateDayDiff(fromStr, toStr) {
+  var a = new Date(fromStr + 'T00:00:00'), b = new Date(toStr + 'T00:00:00');
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+// 口径（2026-12-31 用户确认）：
+//   实际进度 = 当前完成量 ÷ 总量；时间进度 = 已过天数 ÷ 总天数；「含今天」——开始当天算第 1 天（第 1 天 = 1/总天数）。
+//   差值 = 实际 − 时间（百分点，四舍五入）：>0 领先、<0 落后、为 0 持平。
+//   未开始（今天早于开始日期）时间 0%；过了总天数时间 100% 并记「超期 N 天」；当前 ≥ 总量即已完成。
+//   始终按真实今天算（不跟 dailyDate 走日历）——它回答的是「今天回头看，我快了还是慢了」。
+function habitProgressInfo(h) {
+  var today = todayStr();
+  var total = Number(h.total) || 0;
+  var days = Math.floor(Number(h.days) || 0);
+  var cur = Math.max(0, Number(h.current) || 0);
+  var start = String(h.startDate || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) start = String(h.createdAt || '').slice(0, 10) || today;
+  var valid = total > 0 && days > 0;
+  var day = dateDayDiff(start, today) + 1;              // 含今天
+  var notStarted = day < 1;
+  var timePct = 0, overDue = 0;
+  if (valid) {
+    if (notStarted) timePct = 0;
+    else if (day > days) { timePct = 100; overDue = day - days; }
+    else timePct = day / days * 100;
+  }
+  var actualPct = valid ? cur / total * 100 : 0;
+  var shownDay = Math.max(0, Math.min(day, days));
+  return {
+    today: today, total: total, days: days, cur: cur, start: start, valid: valid,
+    day: day, shownDay: shownDay, notStarted: notStarted, overDue: overDue,
+    timePct: timePct, actualPct: actualPct, diff: actualPct - timePct,
+    done: valid && cur >= total,
+    perDay: valid ? total / days : 0,
+    todayTarget: valid ? Math.min(total, Math.round(shownDay * total / days)) : 0
+  };
+}
+function habitProgressChip(p) {
+  if (!p.valid) return { cls: 'wait', text: '待设置' };
+  if (p.done) return { cls: 'done', text: '已完成' };
+  if (p.notStarted) return { cls: 'wait', text: '未开始' };
+  if (p.overDue > 0) return { cls: 'over', text: '超期 ' + p.overDue + ' 天' };
+  var rd = Math.round(p.diff);
+  if (rd > 0) return { cls: 'lead', text: '领先 ' + rd + '%' };
+  if (rd < 0) return { cls: 'lag', text: '落后 ' + (-rd) + '%' };
+  return { cls: 'even', text: '持平' };
+}
+function habitNumText(v) { return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(Math.round(v * 10) / 10); }
+function habitProgressCardHtml(h) {
+  var p = habitProgressInfo(h);
+  var chip = habitProgressChip(p);
+  var unit = escapeHtml(String(h.unit || '页').trim() || '页');
+  var head = '<div class="prog-head"><span class="prog-name">' + escapeHtml(h.name || '未命名目标') + '</span>' +
+    '<span class="prog-meta">' + (p.valid ? (habitNumText(p.total) + ' ' + unit + ' · ' + p.days + ' 天') : '总量/天数还没填') + '</span>' +
+    '<span class="prog-chip ' + chip.cls + '">' + chip.text + '</span></div>';
+  if (!p.valid) {
+    return '<div class="prog-card">' + head +
+      '<div class="prog-foot"><span>点右上「⚙️ 目标」补上总量、预计天数、开始日期</span></div></div>';
+  }
+  var aW = Math.max(0, Math.min(100, p.actualPct));
+  var tW = Math.max(0, Math.min(100, p.timePct));
+  var actualTxt = habitNumText(p.cur) + ' / ' + habitNumText(p.total) + ' ' + unit + ' · ' + Math.round(p.actualPct) + '%';
+  var timeTxt = p.notStarted ? '未开始 · 0%' : ('第 ' + p.shownDay + ' / ' + p.days + ' 天 · ' + Math.round(p.timePct) + '%');
+  var footTxt = p.done
+    ? ('已完成 · 计划 ' + p.days + ' 天，第 ' + Math.min(Math.max(p.day, 1), p.days) + ' 天完成')
+    : ('每天 ' + habitNumText(p.perDay) + ' ' + unit + ' · 今天应到第 ' + p.todayTarget + ' ' + unit);
+  return '<div class="prog-card">' + head +
+    '<div class="prog-bars">' +
+      '<div class="prog-bar-row"><div class="prog-bar-top"><b>实际进度</b><span>' + actualTxt + '</span></div>' +
+        '<div class="prog-track"><div class="prog-fill" style="width:' + aW.toFixed(1) + '%"></div></div></div>' +
+      '<div class="prog-bar-row"><div class="prog-bar-top"><b>时间进度</b><span>' + timeTxt + '</span></div>' +
+        '<div class="prog-track"><div class="prog-fill time" style="width:' + tW.toFixed(1) + '%"></div></div></div>' +
+    '</div>' +
+    '<div class="prog-foot"><span>' + footTxt + '</span>' +
+      '<button class="btn btn-ghost btn-sm prog-upd" onclick="openProgressUpdate(\'' + h.id + '\')">更新进度</button></div></div>';
+}
+
 function renderHabitToday() {
   var el = document.getElementById('habitTodayList');
   if (!el) return;
   var list = habitsData.filter(function(h) { return h && !h._deleted; });
   if (!list.length) {
-    el.innerHTML = '<div class="text-sm text-muted" style="line-height:1.6">还没有打卡目标。点右上「⚙️ 目标」添加，比如「早睡」——自动项会拿<b>昨晚</b>入睡时间和那晚之前所有记录的平均比，不用未来数据。</div>';
+    el.innerHTML = '<div class="text-sm text-muted" style="line-height:1.6">还没有打卡目标。点右上「⚙️ 目标」添加：可以是「早睡」这类自动项（拿昨晚入睡时间和那晚之前所有记录的平均比，不用未来数据）、每天点圆圈的手动目标，也可以是看书 / 追剧 / 游戏的<b>进度卡</b>（填现在到哪了，自动算实际进度 vs 时间进度）。</div>';
     return;
   }
   // 自动项判「昨晚」：睡眠数据是第二天早上补录的，今晚的这一觉明早才有，所以打卡看的是昨晚那一觉。
   var evalDate = shiftDate(dailyDate, -1);
 
   el.innerHTML = list.map(function(h) {
+    if (h.type === 'progress') return habitProgressCardHtml(h);
     var isAuto = h.type === 'auto';
     var r = habitEval(h, isAuto ? evalDate : dailyDate);
     var mark;
@@ -14433,6 +14538,46 @@ function renderHabitToday() {
       '<div class="habit-spark">' + spark + '</div>' +
     '</div>';
   }).join('');
+}
+
+// 更新进度（打卡模态复用）：直接填「现在到哪了」
+function openProgressUpdate(id) {
+  var h = habitsData.filter(function(x) { return x && x.id === id; })[0];
+  if (!h || h.type !== 'progress') return;
+  var p = habitProgressInfo(h);
+  var unit = escapeHtml(String(h.unit || '页').trim() || '页');
+  var tip = p.valid
+    ? ('总量 ' + habitNumText(p.total) + ' ' + unit + '，第 ' + p.shownDay + ' / ' + p.days + ' 天，今天应到 ' + p.todayTarget + ' ' + unit)
+    : '先在「⚙️ 目标」里设置总量与预计天数';
+  document.getElementById('habitModalBody').innerHTML =
+    '<div class="form-group"><label class="form-label">' + escapeHtml(h.name || '') + ' · 现在到哪了</label>' +
+    '<input type="number" class="form-input" id="progNowInput" inputmode="decimal" min="0"' + (p.total > 0 ? ' max="' + p.total + '"' : '') + ' step="any" value="' + habitNumText(p.cur) + '">' +
+    '<div class="text-sm text-muted" style="margin-top:6px;line-height:1.6">' + tip + '</div></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+    '<button class="btn btn-ghost btn-sm" onclick="closeModal(\'habitModal\')">取消</button>' +
+    '<button class="btn btn-primary btn-sm" onclick="saveProgressUpdate(\'' + h.id + '\')">保存</button></div>';
+  openHabitModal('更新进度');
+  setTimeout(function() {
+    var el = document.getElementById('progNowInput');
+    if (el) { try { el.focus(); el.select(); } catch (e) {} }
+  }, 80);
+}
+function saveProgressUpdate(id) {
+  var h = habitsData.filter(function(x) { return x && x.id === id; })[0];
+  if (!h || h.type !== 'progress') return;
+  var inp = document.getElementById('progNowInput');
+  var raw = inp ? String(inp.value).trim() : '';
+  var val = Number(raw);
+  if (raw === '' || !isFinite(val) || val < 0) { toast('请输入当前进度（不能为负）'); return; }
+  var total = Number(h.total) || 0;
+  if (total > 0 && val > total) val = total;      // 超过总量按完成算
+  h.current = val;
+  h.currentAt = todayStr();
+  markPending(h);
+  saveHabits();
+  closeModal('habitModal');
+  renderHabitToday();
+  toast('进度已更新');
 }
 
 function toggleHabitManual(id) {
@@ -14501,23 +14646,51 @@ function renderHabitMgrList() {
   var list = habitsData.filter(function(h) { return h && !h._deleted; });
   if (!list.length) { el.innerHTML = '<div class="text-sm text-muted">还没有目标。</div>'; return; }
   el.innerHTML = list.map(function(h) {
-    return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">' +
+    var extra = '';
+    if (h.type === 'progress') {
+      var start = /^\d{4}-\d{2}-\d{2}$/.test(String(h.startDate || '')) ? h.startDate : (String(h.createdAt || '').slice(0, 10) || todayStr());
+      extra = '<div class="prog-mgr-row">' +
+        '<label class="prog-mgr-field"><span>总量</span><input type="number" class="form-input" inputmode="decimal" min="1" step="any" value="' + (h.total != null ? h.total : 100) + '" onchange="updateHabitNumField(\'' + h.id + '\',\'total\',this.value)"></label>' +
+        '<label class="prog-mgr-field"><span>单位</span><input type="text" class="form-input" value="' + escapeHtml(h.unit || '页') + '" onchange="updateHabitField(\'' + h.id + '\',\'unit\',this.value)"></label>' +
+        '<label class="prog-mgr-field"><span>预计天数</span><input type="number" class="form-input" inputmode="numeric" min="1" step="1" value="' + (h.days != null ? h.days : 30) + '" onchange="updateHabitNumField(\'' + h.id + '\',\'days\',this.value)"></label>' +
+        '<label class="prog-mgr-field"><span>开始日期</span><input type="date" class="form-input" value="' + escapeHtml(start) + '" onchange="updateHabitField(\'' + h.id + '\',\'startDate\',this.value)"></label>' +
+      '</div>';
+    }
+    var selManual = (h.type === 'manual' || (h.type !== 'auto' && h.type !== 'progress')) ? ' selected' : '';
+    return '<div style="margin-bottom:' + (h.type === 'progress' ? '10px' : '8px') + '">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
       '<input type="text" class="form-input" style="flex:1;min-width:140px" value="' + escapeHtml(h.name) + '" ' +
       'onchange="updateHabitField(\'' + h.id + '\',\'name\',this.value)">' +
       '<select class="form-select" style="flex:0 0 96px" onchange="updateHabitField(\'' + h.id + '\',\'type\',this.value)">' +
       '<option value="auto"' + (h.type === 'auto' ? ' selected' : '') + '>自动</option>' +
-      '<option value="manual"' + (h.type !== 'auto' ? ' selected' : '') + '>手动</option></select>' +
-      '<button class="btn-icon" onclick="deleteHabit(\'' + h.id + '\')" title="删除">🗑️</button></div>';
+      '<option value="manual"' + selManual + '>手动</option>' +
+      '<option value="progress"' + (h.type === 'progress' ? ' selected' : '') + '>进度</option></select>' +
+      '<button class="btn-icon" onclick="deleteHabit(\'' + h.id + '\')" title="删除">🗑️</button></div>' +
+      extra + '</div>';
   }).join('');
+}
+
+// 进度目标缺字段时兜底（从别的类型切过来 / 新建时用）
+function ensureProgressFields(h) {
+  if (!h) return;
+  if (!h.unit) h.unit = '页';
+  if (!(Number(h.total) > 0)) h.total = 100;
+  if (!(Number(h.days) > 0)) h.days = 30;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(h.startDate || ''))) h.startDate = todayStr();
+  h.current = Math.max(0, Number(h.current) || 0);
 }
 
 function openHabitManager() {
   var body = document.getElementById('habitModalBody');
   body.innerHTML = '<div id="habitMgrList"></div>' +
-    '<button class="btn btn-primary" style="margin-top:10px;width:100%" onclick="addHabit()">＋ 新增目标</button>' +
+    '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn btn-ghost" style="flex:1" onclick="addHabit()">＋ 打卡目标</button>' +
+      '<button class="btn btn-primary" style="flex:1" onclick="addProgressHabit()">＋ 进度卡</button>' +
+    '</div>' +
     '<div class="text-sm text-muted" style="margin-top:12px;line-height:1.75">' +
     '<b>自动</b>：不用打卡。拿当晚入睡时间，和<b>那天之前</b>所有睡眠记录的平均入睡时间比（只用当时已知的数据，不用未来），<b>严格早于</b>平均才算 ✓（等于平均不算，因为没早睡），晚于就是 ✗。最早的一条记录没有可比历史，显示 —。<br>' +
-    '<b>手动</b>：自己写目标（如「读书 30 分钟」），达成后到每日记录里点圆圈打卡。' +
+    '<b>手动</b>：自己写目标（如「读书 30 分钟」），达成后到每日记录里点圆圈打卡。<br>' +
+    '<b>进度</b>：看书 / 追剧 / 游戏这类有总量和预计天数的事。填好总量、单位（页 / 集 / 关）、预计天数、开始日期，之后每天点卡片上的「更新进度」填现在到哪了——卡上并排显示<b>实际进度</b>（完成量 ÷ 总量）和<b>时间进度</b>（已过天数 ÷ 总天数，含开始当天），差值就是快了还是慢了。' +
     '</div>';
   renderHabitMgrList();
   openHabitModal('打卡目标');
@@ -14532,13 +14705,44 @@ function addHabit() {
   renderHabitToday();
 }
 
+function addProgressHabit() {
+  var now = new Date().toISOString();
+  habitsData.push({ id: uid(), name: '新进度', type: 'progress', unit: '页', total: 100, days: 30,
+    startDate: todayStr(), current: 0, createdAt: now, updatedAt: now, _deleted: false, _pendingPush: true });
+  saveHabits();
+  renderHabitMgrList();
+  renderHabitToday();
+}
+
 function updateHabitField(id, field, val) {
   var h = habitsData.filter(function(x) { return x && x.id === id; })[0];
   if (!h) return;
-  h[field] = (val || '').trim() || (field === 'name' ? '未命名目标' : 'manual');
-  h.updatedAt = new Date().toISOString();
+  var v = String(val == null ? '' : val).trim();
+  if (field === 'name') h.name = v || '未命名目标';
+  else if (field === 'unit') h.unit = v || '页';
+  else if (field === 'startDate') h.startDate = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : todayStr();
+  else if (field === 'type') {
+    h.type = (v === 'auto' || v === 'progress') ? v : 'manual';
+    if (h.type === 'progress') ensureProgressFields(h);
+  } else h[field] = v;
   markPending(h);
   saveHabits();
+  if (field === 'type') renderHabitMgrList();
+  renderHabitToday();
+}
+
+// 进度卡的数值字段（总量 / 预计天数）：必须 > 0
+function updateHabitNumField(id, field, val) {
+  var h = habitsData.filter(function(x) { return x && x.id === id; })[0];
+  if (!h) return;
+  var n = Number(String(val == null ? '' : val).trim());
+  if (!isFinite(n) || n <= 0) { toast('请输入大于 0 的数字'); renderHabitMgrList(); return; }
+  if (field === 'days') n = Math.max(1, Math.round(n));
+  h[field] = n;
+  if (field === 'total' && Number(h.current) > n) h.current = n;
+  markPending(h);
+  saveHabits();
+  renderHabitMgrList();
   renderHabitToday();
 }
 
@@ -18011,7 +18215,7 @@ checkBackupReminder();
 // 「环境诊断」入口在「数据管理」页：装到桌面图标后如果某个功能不正常，
 // 那里能直接显示 standalone/浏览器、触屏判定、封面选图控件状态 —— 比靠猜快得多。
 (function(){
-  window.__BUILD__ = 'build 20261230d';
+  window.__BUILD__ = 'build 20261231a';
   var b = document.createElement('div');
   b.id = 'buildMarker';
   b.textContent = window.__BUILD__;
